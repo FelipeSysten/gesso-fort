@@ -1,8 +1,13 @@
 const { getSql } = require('../lib/db');
 const { isAuthed } = require('../lib/auth');
 const { formatDataBR } = require('../lib/format');
+const { getEscopo } = require('../lib/escopo');
 
 // /api/notas atende lista/criacao (GET, POST) e /api/notas?id=5 atende PATCH.
+// ?escopo=produtos separa os documentos de /sistema-produtos dos de /sistema
+// (padrao 'servicos') — toda consulta abaixo filtra pela coluna `escopo`.
+// O cliente do documento so e gravado se for do mesmo escopo (subselect em
+// clientes), para um painel nunca apontar para um cliente do outro.
 function toJson(r) {
   return {
     id: String(r.id),
@@ -22,11 +27,13 @@ module.exports = async (req, res) => {
   try {
     if (!isAuthed(req)) return res.status(401).json({ error: 'unauthorized' });
     const sql = getSql();
+    const escopo = getEscopo(req);
+    if (!escopo) return res.status(400).json({ error: 'escopo invalido' });
     const { id } = req.query;
 
     if (id === undefined) {
       if (req.method === 'GET') {
-        const rows = await sql`SELECT * FROM notas ORDER BY created_at DESC`;
+        const rows = await sql`SELECT * FROM notas WHERE escopo = ${escopo} ORDER BY created_at DESC`;
         return res.status(200).json(rows.map(toJson));
       }
 
@@ -38,13 +45,14 @@ module.exports = async (req, res) => {
         const clienteId = b.clienteId ? parseInt(b.clienteId, 10) : null;
         const itensJson = JSON.stringify(b.itens);
         const inserted = await sql`
-          INSERT INTO notas (tipo, cliente_id, itens, desconto, obs, sit, validade)
-          VALUES (${b.tipo}, ${Number.isNaN(clienteId) ? null : clienteId}, ${itensJson}::jsonb, ${Number(b.desc) || 0}, ${b.obs || ''}, 'Pendente', '')
+          INSERT INTO notas (tipo, cliente_id, itens, desconto, obs, sit, validade, escopo)
+          VALUES (${b.tipo}, (SELECT id FROM clientes WHERE id = ${Number.isNaN(clienteId) ? null : clienteId}::int AND escopo = ${escopo}),
+                  ${itensJson}::jsonb, ${Number(b.desc) || 0}, ${b.obs || ''}, 'Pendente', '', ${escopo})
           RETURNING id
         `;
         const insertedId = inserted[0].id;
         const numero = String(insertedId).padStart(6, '0');
-        const rows = await sql`UPDATE notas SET numero = ${numero} WHERE id = ${insertedId} RETURNING *`;
+        const rows = await sql`UPDATE notas SET numero = ${numero} WHERE id = ${insertedId} AND escopo = ${escopo} RETURNING *`;
         return res.status(201).json(toJson(rows[0]));
       }
 
@@ -65,11 +73,11 @@ module.exports = async (req, res) => {
         UPDATE notas SET
           sit = COALESCE(${b.sit ?? null}, sit),
           tipo = COALESCE(${b.tipo ?? null}, tipo),
-          cliente_id = COALESCE(${novoClienteId}, cliente_id),
+          cliente_id = COALESCE((SELECT id FROM clientes WHERE id = ${novoClienteId}::int AND escopo = ${escopo}), cliente_id),
           obs = COALESCE(${b.obs ?? null}, obs),
           desconto = COALESCE(${b.desc ?? null}, desconto),
           itens = COALESCE(${itensJson}::jsonb, itens)
-        WHERE id = ${id}
+        WHERE id = ${id} AND escopo = ${escopo}
         RETURNING *
       `;
       if (!rows.length) return res.status(404).json({ error: 'documento nao encontrado' });

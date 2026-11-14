@@ -1,8 +1,11 @@
 const { getSql } = require('../lib/db');
 const { isAuthed } = require('../lib/auth');
+const { getEscopo } = require('../lib/escopo');
 
 // /api/produtos atende lista/criacao (GET, POST) e /api/produtos?id=5 atende
 // edicao/exclusao (PUT, DELETE).
+// ?escopo=produtos separa o catalogo de /sistema-produtos do de /sistema
+// (padrao 'servicos') — toda consulta abaixo filtra pela coluna `escopo`.
 function toJson(r) {
   return { id: String(r.id), cod: r.cod, nome: r.nome, cat: r.cat, un: r.un, preco: Number(r.preco), estoque: Number(r.estoque) };
 }
@@ -11,11 +14,13 @@ module.exports = async (req, res) => {
   try {
     if (!isAuthed(req)) return res.status(401).json({ error: 'unauthorized' });
     const sql = getSql();
+    const escopo = getEscopo(req);
+    if (!escopo) return res.status(400).json({ error: 'escopo invalido' });
     const { id } = req.query;
 
     if (id === undefined) {
       if (req.method === 'GET') {
-        const rows = await sql`SELECT * FROM produtos ORDER BY created_at DESC`;
+        const rows = await sql`SELECT * FROM produtos WHERE escopo = ${escopo} ORDER BY created_at DESC`;
         return res.status(200).json(rows.map(toJson));
       }
 
@@ -23,8 +28,8 @@ module.exports = async (req, res) => {
         const b = req.body || {};
         if (!b.nome) return res.status(400).json({ error: 'nome obrigatorio' });
         const rows = await sql`
-          INSERT INTO produtos (cod, nome, cat, un, preco, estoque)
-          VALUES (${b.cod || ''}, ${b.nome}, ${b.cat || ''}, ${b.un || ''}, ${Number(b.preco) || 0}, ${Number(b.estoque) || 0})
+          INSERT INTO produtos (cod, nome, cat, un, preco, estoque, escopo)
+          VALUES (${b.cod || ''}, ${b.nome}, ${b.cat || ''}, ${b.un || ''}, ${Number(b.preco) || 0}, ${Number(b.estoque) || 0}, ${escopo})
           RETURNING *
         `;
         return res.status(201).json(toJson(rows[0]));
@@ -40,7 +45,7 @@ module.exports = async (req, res) => {
         UPDATE produtos SET
           cod = ${b.cod || ''}, nome = ${b.nome}, cat = ${b.cat || ''}, un = ${b.un || ''},
           preco = ${Number(b.preco) || 0}, estoque = ${Number(b.estoque) || 0}
-        WHERE id = ${id}
+        WHERE id = ${id} AND escopo = ${escopo}
         RETURNING *
       `;
       if (!rows.length) return res.status(404).json({ error: 'produto nao encontrado' });
@@ -48,7 +53,7 @@ module.exports = async (req, res) => {
     }
 
     if (req.method === 'DELETE') {
-      await sql`DELETE FROM produtos WHERE id = ${id}`;
+      await sql`DELETE FROM produtos WHERE id = ${id} AND escopo = ${escopo}`;
       return res.status(200).json({ ok: true });
     }
 

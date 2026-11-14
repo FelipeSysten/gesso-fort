@@ -1,11 +1,14 @@
 const { getSql } = require('../lib/db');
 const { isAuthed } = require('../lib/auth');
+const { getEscopo } = require('../lib/escopo');
 
 // /api/clientes atende lista/criacao (GET, POST) e /api/clientes?id=5 atende
 // edicao/exclusao (PUT, DELETE) — um arquivo so, sem rota dinamica de path,
 // para caber no limite de 12 Serverless Functions do plano Hobby da Vercel
 // (as rotas [id].js / [[...id]].js viraram arquivos extras que a Vercel nao
 // enxergou como rota valida fora de projetos Next.js, dando 404 em producao).
+// ?escopo=produtos separa os clientes de /sistema-produtos dos de /sistema
+// (padrao 'servicos') — toda consulta abaixo filtra pela coluna `escopo`.
 function toJson(r) {
   return {
     id: String(r.id),
@@ -32,11 +35,13 @@ module.exports = async (req, res) => {
   try {
     if (!isAuthed(req)) return res.status(401).json({ error: 'unauthorized' });
     const sql = getSql();
+    const escopo = getEscopo(req);
+    if (!escopo) return res.status(400).json({ error: 'escopo invalido' });
     const { id } = req.query;
 
     if (id === undefined) {
       if (req.method === 'GET') {
-        const rows = await sql`SELECT * FROM clientes ORDER BY created_at DESC`;
+        const rows = await sql`SELECT * FROM clientes WHERE escopo = ${escopo} ORDER BY created_at DESC`;
         return res.status(200).json(rows.map(toJson));
       }
 
@@ -44,10 +49,10 @@ module.exports = async (req, res) => {
         const b = req.body || {};
         if (!b.nome) return res.status(400).json({ error: 'nome obrigatorio' });
         const rows = await sql`
-          INSERT INTO clientes (nome, fantasia, contato, doc, tel, cel, municipio, uf, ativo, dt_compra, nasc, rua, num, bairro, cep, endereco)
+          INSERT INTO clientes (nome, fantasia, contato, doc, tel, cel, municipio, uf, ativo, dt_compra, nasc, rua, num, bairro, cep, endereco, escopo)
           VALUES (${b.nome}, ${b.fantasia || '—'}, ${b.contato || ''}, ${b.doc || '—'}, ${b.tel || ''}, ${b.cel || ''},
                   ${b.municipio || ''}, ${b.uf || 'BA'}, ${b.ativo || 'Sim'}, ${b.dtCompra || '—'}, ${b.nasc || '—'},
-                  ${b.rua || ''}, ${b.num || ''}, ${b.bairro || ''}, ${b.cep || ''}, ${b.end || ''})
+                  ${b.rua || ''}, ${b.num || ''}, ${b.bairro || ''}, ${b.cep || ''}, ${b.end || ''}, ${escopo})
           RETURNING *
         `;
         return res.status(201).json(toJson(rows[0]));
@@ -65,7 +70,7 @@ module.exports = async (req, res) => {
           tel = ${b.tel || ''}, cel = ${b.cel || ''}, municipio = ${b.municipio || ''}, uf = ${b.uf || 'BA'},
           ativo = ${b.ativo || 'Sim'}, dt_compra = ${b.dtCompra || '—'}, nasc = ${b.nasc || '—'},
           rua = ${b.rua || ''}, num = ${b.num || ''}, bairro = ${b.bairro || ''}, cep = ${b.cep || ''}, endereco = ${b.end || ''}
-        WHERE id = ${id}
+        WHERE id = ${id} AND escopo = ${escopo}
         RETURNING *
       `;
       if (!rows.length) return res.status(404).json({ error: 'cliente nao encontrado' });
@@ -73,7 +78,7 @@ module.exports = async (req, res) => {
     }
 
     if (req.method === 'DELETE') {
-      await sql`DELETE FROM clientes WHERE id = ${id}`;
+      await sql`DELETE FROM clientes WHERE id = ${id} AND escopo = ${escopo}`;
       return res.status(200).json({ ok: true });
     }
 

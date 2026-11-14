@@ -273,3 +273,9 @@ CREATE TABLE IF NOT EXISTS caixa (
   valor NUMERIC NOT NULL DEFAULT 0,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+-- Escopo dos dados: 'servicos' = /sistema, 'produtos' = /sistema-produtos.
+-- Os dois paineis dividem as mesmas tabelas e a mesma API, separados por esta
+-- coluna (lib/escopo.js). Em banco novo, rode tambem db/migration-escopo.sql
+-- logo depois deste arquivo — e ele que cria a coluna `escopo` nas tabelas
+-- acima (clientes, notas, produtos e todos os cadastros genericos).
