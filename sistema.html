@@ -27,6 +27,13 @@ input:focus,select:focus,textarea:focus{outline:2px solid #C79A3B;outline-offset
 @keyframes gfFly{from{opacity:0;transform:translateX(-8px)}to{opacity:1;transform:none}}
 @keyframes gfFade{from{opacity:0}to{opacity:1}}
 @media print{
+  /* Documentos saem em MEIA FOLHA A4: a pagina e A4 em pe, sem margem, e
+     cabem duas .gf-folha por pagina — a 1ª na metade de cima e a
+     continuacao na metade de baixo da mesma folha; a 3ª e a 4ª vao para a
+     pagina seguinte, e assim por diante. Na impressao cada meia folha tem
+     148mm e a de baixo comeca em 148,5mm (o meio exato, onde o papel e
+     cortado); o 0,5mm que sobra garante que as duas caibam na pagina. */
+  @page{size:A4 portrait;margin:0}
   /* #gf-print-overlay fica sobre a tela toda com position:fixed (preciso na
      tela, pra ficar preso ao rolar). Na especificacao de paged media, um
      elemento "fixed" (e tambem "absolute" quando ancorado na pagina toda via
@@ -44,6 +51,9 @@ input:focus,select:focus,textarea:focus{outline:2px solid #C79A3B;outline-offset
   html,body{background:#fff!important}
   #gf-print-overlay{position:static!important;background:#fff!important;padding:0!important;min-height:0!important}
   #gf-print{position:static!important;margin:0!important;box-shadow:none!important}
+  .gf-folha{height:148mm!important;margin:0!important;box-shadow:none!important;break-inside:avoid;page-break-inside:avoid}
+  .gf-folha:nth-child(even){margin-top:.5mm!important;break-after:page;page-break-after:always}
+  .gf-folha:last-child{break-after:auto;page-break-after:auto}
   #gf-print,#gf-print *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;color-adjust:exact!important}
 }
 </style>
@@ -700,104 +710,95 @@ input:focus,select:focus,textarea:focus{outline:2px solid #C79A3B;outline-offset
 </sc-if>
 
 <sc-if value="{{ isPrint }}" hint-placeholder-val="{{ false }}">
-<div id="gf-print-overlay" style="position:fixed;inset:0;z-index:70;background:#2A2A2A;overflow-y:auto;padding:0 0 60px">
+<div id="gf-print-overlay" style="position:fixed;inset:0;z-index:70;background:#2A2A2A;overflow:auto;padding:0 0 60px">
   <div class="gf-noprint" style="position:sticky;top:0;z-index:5;background:#0D0D0D;display:flex;align-items:center;gap:12px;padding:14px clamp(14px,3vw,28px);flex-wrap:wrap">
     <button onClick="{{ closePrint }}" style="background:none;border:1px solid rgba(255,255,255,.16);border-radius:999px;color:#cfcfcf;padding:9px 18px;font-size:13.5px;cursor:pointer" style-hover="color:#fff;border-color:#C79A3B">← Voltar</button>
-    <div style="font-size:13.5px;color:#8a8a8a">Pré-visualização do documento</div>
+    <div style="font-size:13.5px;color:#8a8a8a">Pré-visualização · {{ pFolhasInfo }}</div>
     <button onClick="{{ doPrint }}" style="margin-left:auto;padding:10px 20px;border:none;border-radius:999px;background:linear-gradient(160deg,#E0B75C,#B8862B);color:#1a1206;font-weight:700;font-size:13.5px;cursor:pointer">Imprimir / PDF</button>
   </div>
 
-  <div id="gf-print" style="max-width:860px;margin:26px auto;background:#fff;box-shadow:0 16px 48px rgba(0,0,0,.35);color:#16213e;font-size:12.5px;line-height:1.45;overflow:hidden">
-    <div style="background:#0D0D0D;color:#fff;padding:clamp(24px,4vw,44px) clamp(22px,4vw,46px) 0;display:grid;grid-template-columns:150px 1fr 1fr;gap:14px;align-items:start">
-      <img src="assets/gessofort-logo.png" alt="Gesso Fort" style="width:150px" />
-      <div style="text-align:center;padding-top:2px">
-        <div style="font-family:'Nunito',sans-serif;font-weight:900;font-size:30px;letter-spacing:-.01em;color:#fff">{{ pTipo }}</div>
-        <div style="font-size:9.5px;font-weight:700;line-height:1.5;margin-top:8px;color:#fff">
-          NÃO É DOCUMENTO FISCAL - NÃO É VÁLIDO COMO RECIBO E COMO<br />
-          GARANTIA DE MERCADORIA - NÃO COMPROVA PAGAMENTO<br />
-          EXIJA A NOTA OU O CUPOM FISCAL
+  <!-- Cada .gf-folha e uma meia folha A4 (210 x 148,5 mm). As alturas em mm
+       daqui sao fixas de proposito: e por elas que renderVals (const FOLHA)
+       calcula quantos itens cabem por folha. Mudou uma altura aqui, ajuste la. -->
+  <div id="gf-print" style="width:210mm;margin:22px auto 0">
+    <sc-for list="{{ pFolhas }}" as="fo" hint-placeholder-count="1">
+    <div class="gf-folha" style="width:210mm;height:148.5mm;margin:0 0 22px;background:#fff;box-shadow:0 16px 48px rgba(0,0,0,.35);color:#16213e;font-size:8pt;line-height:1.25;overflow:hidden;display:flex;flex-direction:column">
+      <div style="flex:none;height:20mm;background:#0D0D0D;color:#fff;padding:4.5mm 6mm 1.5mm;display:grid;grid-template-columns:14mm 1fr 80mm;column-gap:4mm;align-items:center;overflow:hidden">
+        <img src="assets/gessofort-logo.png" alt="Gesso Fort" style="width:14mm;height:14mm;object-fit:contain" />
+        <div style="text-align:center;min-width:0">
+          <div style="font-family:'Nunito',sans-serif;font-weight:900;font-size:15pt;line-height:1.1;letter-spacing:-.01em;white-space:nowrap">{{ pTipo }}</div>
+          <div style="font-size:5.5pt;font-weight:700;line-height:1.35;margin-top:1mm">
+            NÃO É DOCUMENTO FISCAL - NÃO É VÁLIDO COMO RECIBO E COMO GARANTIA DE MERCADORIA<br />
+            NÃO COMPROVA PAGAMENTO - EXIJA A NOTA OU O CUPOM FISCAL
+          </div>
+        </div>
+        <div style="text-align:right;font-size:7pt;line-height:3.3mm;white-space:nowrap;min-width:0">
+          <div style="font-weight:700;font-size:8.5pt">Nº {{ pNumero }} · Folha {{ fo.folha }}</div>
+          <div>{{ pData }} · 60.560.384/0001-29 · Tel: (73) 98832-2798</div>
+          <div>Rua Nina Barreto, nº 74, GALPAO - Nossa Senhora de Fátima</div>
+          <div style="font-weight:700">GESSO FORT ITABUNA</div>
         </div>
       </div>
-      <div style="text-align:right;display:flex;flex-direction:column;gap:7px;padding-top:2px">
-        <div style="font-weight:700;font-size:13.5px">Nº {{ pNumero }}</div>
-        <div>{{ pData }}</div>
-        <div>60.560.384/0001-29</div>
-        <div>Tel: (73) 98832-2798</div>
-        <div>Rua Nina Barreto, nº 74, GALPAO - Nossa Senhora de Fátima</div>
-        <div style="font-weight:700">GESSO FORT ITABUNA</div>
-      </div>
-    </div>
 
-    <div style="background:#fff;color:#16213e;padding:0 clamp(22px,4vw,46px) clamp(24px,4vw,44px)">
-    <div style="border-top:1.5px solid #16213e;margin-top:14px;padding-top:7px">
-      <div style="font-family:'Nunito',sans-serif;font-weight:800;font-size:15px">Cliente</div>
-      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:9px 16px;margin-top:8px">
-        <div>{{ pCliNome }}</div>
-        <div></div>
-        <div>CNPJ/CPF: {{ pCliDoc }}</div>
-        <div>Rua: {{ pCliRua }}</div>
-        <div style="text-align:right">Nº: {{ pCliNum }}</div>
-        <div>Bairro: {{ pCliBairro }}</div>
-        <div>Tel: {{ pCliTel }}</div>
-        <div></div>
-        <div></div>
-        <div>Município: {{ pCliMun }}</div>
-        <div style="text-align:center">CEP: {{ pCliCep }}</div>
-        <div style="font-weight:700">Vendedor: {{ pVendedor }}</div>
-      </div>
-    </div>
+      <div style="flex:1;min-height:0;padding:0 6mm 6mm;display:flex;flex-direction:column;overflow:hidden">
+        <div style="flex:none;height:13.5mm;padding-top:1.7mm;display:grid;grid-template-columns:1.3fr 1fr .9fr;grid-auto-rows:3.6mm;column-gap:4mm;line-height:3.6mm;white-space:nowrap;overflow:hidden">
+          <div style="grid-column:1/3;overflow:hidden;text-overflow:ellipsis"><span style="font-family:'Nunito',sans-serif;font-weight:800;font-size:8.5pt">Cliente:</span> {{ pCliNome }}</div>
+          <div style="overflow:hidden;text-overflow:ellipsis">CNPJ/CPF: {{ pCliDoc }}</div>
+          <div style="overflow:hidden;text-overflow:ellipsis">Rua: {{ pCliRua }} &nbsp; Nº: {{ pCliNum }}</div>
+          <div style="overflow:hidden;text-overflow:ellipsis">Bairro: {{ pCliBairro }}</div>
+          <div style="overflow:hidden;text-overflow:ellipsis">Tel: {{ pCliTel }}</div>
+          <div style="overflow:hidden;text-overflow:ellipsis">Município: {{ pCliMun }}</div>
+          <div style="overflow:hidden;text-overflow:ellipsis">CEP: {{ pCliCep }}</div>
+          <div style="font-weight:700;overflow:hidden;text-overflow:ellipsis">Vendedor: {{ pVendedor }}</div>
+        </div>
 
-    <table style="width:100%;border-collapse:collapse;margin-top:14px">
-      <thead>
-        <tr style="border-top:1.5px solid #16213e;border-bottom:1px solid #16213e">
-          <th style="text-align:left;padding:6px 6px;font-family:'Nunito',sans-serif;font-weight:800;font-size:13.5px;white-space:nowrap">Código</th>
-          <th style="text-align:left;padding:6px 10px;font-family:'Nunito',sans-serif;font-weight:800;font-size:13.5px">Descrição</th>
-          <th style="text-align:center;padding:6px 6px;font-family:'Nunito',sans-serif;font-weight:800;font-size:13.5px">Un</th>
-          <th style="text-align:right;padding:6px 6px;font-family:'Nunito',sans-serif;font-weight:800;font-size:13.5px">Qtd</th>
-          <th style="text-align:right;padding:6px 10px;font-family:'Nunito',sans-serif;font-weight:800;font-size:13.5px">Preço</th>
-          <th style="text-align:right;padding:6px 10px;font-family:'Nunito',sans-serif;font-weight:800;font-size:13.5px">Desconto</th>
-          <th style="text-align:right;padding:6px 6px;font-family:'Nunito',sans-serif;font-weight:800;font-size:13.5px">Total</th>
-        </tr>
-      </thead>
-      <tbody>
-        <sc-for list="{{ pItens }}" as="it" hint-placeholder-count="3">
-          <tr>
-            <td style="padding:5px 6px">{{ it.cod }}</td>
-            <td style="padding:5px 10px">{{ it.nome }}</td>
-            <td style="padding:5px 6px;text-align:center">{{ it.un }}</td>
-            <td style="padding:5px 6px;text-align:right">{{ it.qtd }}</td>
-            <td style="padding:5px 10px;text-align:right">{{ it.preco }}</td>
-            <td style="padding:5px 10px;text-align:right">{{ it.desc }}</td>
-            <td style="padding:5px 6px;text-align:right">{{ it.total }}</td>
-          </tr>
+        <div style="flex:none;height:5mm;line-height:4.3mm;border-top:.4mm solid #16213e;border-bottom:.25mm solid #16213e;white-space:nowrap;display:grid;grid-template-columns:14mm 1fr 10mm 13mm 21mm 19mm 23mm">
+          <div style="font-family:'Nunito',sans-serif;font-weight:800;font-size:8.5pt;padding:0 1.5mm;overflow:hidden">Código</div>
+          <div style="font-family:'Nunito',sans-serif;font-weight:800;font-size:8.5pt;padding:0 1.5mm;overflow:hidden">Descrição</div>
+          <div style="font-family:'Nunito',sans-serif;font-weight:800;font-size:8.5pt;padding:0 1.5mm;overflow:hidden;text-align:center">Un</div>
+          <div style="font-family:'Nunito',sans-serif;font-weight:800;font-size:8.5pt;padding:0 1.5mm;overflow:hidden;text-align:right">Qtd</div>
+          <div style="font-family:'Nunito',sans-serif;font-weight:800;font-size:8.5pt;padding:0 1.5mm;overflow:hidden;text-align:right">Preço</div>
+          <div style="font-family:'Nunito',sans-serif;font-weight:800;font-size:8.5pt;padding:0 1.5mm;overflow:hidden;text-align:right">Desconto</div>
+          <div style="font-family:'Nunito',sans-serif;font-weight:800;font-size:8.5pt;padding:0 1.5mm;overflow:hidden;text-align:right">Total</div>
+        </div>
+        <sc-for list="{{ fo.itens }}" as="it" hint-placeholder-count="3">
+          <div style="flex:none;height:4mm;line-height:4mm;white-space:nowrap;display:grid;grid-template-columns:14mm 1fr 10mm 13mm 21mm 19mm 23mm">
+            <div style="padding:0 1.5mm;overflow:hidden;text-overflow:ellipsis">{{ it.cod }}</div>
+            <div style="padding:0 1.5mm;overflow:hidden;text-overflow:ellipsis">{{ it.nome }}</div>
+            <div style="padding:0 1.5mm;overflow:hidden;text-overflow:ellipsis;text-align:center">{{ it.un }}</div>
+            <div style="padding:0 1.5mm;overflow:hidden;text-overflow:ellipsis;text-align:right">{{ it.qtd }}</div>
+            <div style="padding:0 1.5mm;overflow:hidden;text-overflow:ellipsis;text-align:right">{{ it.preco }}</div>
+            <div style="padding:0 1.5mm;overflow:hidden;text-overflow:ellipsis;text-align:right">{{ it.desc }}</div>
+            <div style="padding:0 1.5mm;overflow:hidden;text-overflow:ellipsis;text-align:right">{{ it.total }}</div>
+          </div>
         </sc-for>
-      </tbody>
-    </table>
 
-    <div style="border-top:1px solid #16213e;border-bottom:1.5px solid #16213e;padding:7px 0;display:grid;grid-template-columns:1fr auto auto auto;gap:22px;align-items:baseline">
-      <div>Total Frete: {{ pFrete }}</div>
-      <div style="min-width:110px;text-align:right">{{ pSub }}</div>
-      <div style="min-width:90px;text-align:right">{{ pDesc }}</div>
-      <div style="min-width:110px;text-align:right;font-weight:700">{{ pTotal }}</div>
-    </div>
+        <sc-if value="{{ fo.isCont }}" hint-placeholder-val="{{ false }}">
+          <div style="flex:none;height:5mm;line-height:4.6mm;border-top:.25mm solid #16213e;text-align:right;font-size:7pt;font-weight:700;white-space:nowrap;overflow:hidden">Continua na folha {{ fo.proxima }} →</div>
+        </sc-if>
 
-    <div style="margin-top:12px;display:flex;flex-direction:column;gap:9px">
-      <div style="display:grid;grid-template-columns:1fr auto 1fr;gap:16px">
-        <div>Forma Pgto: {{ pFormaPgto }}</div>
-        <div>Validade: {{ pValidade }}</div>
-        <div></div>
+        <sc-if value="{{ fo.isLast }}" hint-placeholder-val="{{ true }}">
+          <div style="flex:none;height:5.5mm;line-height:4.8mm;border-top:.25mm solid #16213e;border-bottom:.4mm solid #16213e;display:grid;grid-template-columns:1fr auto auto auto;column-gap:6mm;white-space:nowrap;overflow:hidden">
+            <div style="padding-left:1.5mm">Total Frete: {{ pFrete }}</div>
+            <div style="min-width:26mm;text-align:right">{{ pSub }}</div>
+            <div style="min-width:20mm;text-align:right">{{ pDesc }}</div>
+            <div style="min-width:26mm;text-align:right;font-weight:700;padding-right:1.5mm">{{ pTotal }}</div>
+          </div>
+          <div style="flex:none;height:5mm;line-height:5mm;display:flex;gap:12mm;white-space:nowrap;overflow:hidden;padding:0 1.5mm">
+            <div>Forma Pgto: {{ pFormaPgto }}</div>
+            <div>Validade: {{ pValidade }}</div>
+          </div>
+          <div style="{{ pObsStyle }}"><span style="font-family:'Nunito',sans-serif;font-weight:800;font-size:8.5pt">Observações:</span> {{ pObs }}</div>
+          <div style="flex:none;height:12mm;margin-top:auto;display:flex;justify-content:center;align-items:flex-end">
+            <div style="width:90mm;text-align:center;border-top:.25mm solid #16213e;padding-top:.7mm;line-height:3.2mm;white-space:nowrap">
+              <div style="font-size:7.5pt;overflow:hidden;text-overflow:ellipsis">{{ pCliNome }}</div>
+              <div style="font-size:6pt;letter-spacing:.14em;text-transform:uppercase;color:#5a6280">Assinatura do cliente</div>
+            </div>
+          </div>
+        </sc-if>
       </div>
-      <div style="font-family:'Nunito',sans-serif;font-weight:800;font-size:15px;margin-top:4px">Observações</div>
-      <div style="white-space:pre-wrap;min-height:46px;border-bottom:1px solid #c9ccd8;padding-bottom:8px">{{ pObs }}</div>
     </div>
-
-    <div style="margin-top:52px;display:flex;justify-content:center">
-      <div style="width:min(330px,80%);text-align:center">
-        <div style="border-top:1px solid #16213e;padding-top:7px;font-size:12px">{{ pCliNome }}</div>
-        <div style="font-size:10px;letter-spacing:.14em;text-transform:uppercase;margin-top:3px;color:#5a6280">Assinatura do cliente</div>
-      </div>
-    </div>
-    </div>
+    </sc-for>
   </div>
 </div>
 </sc-if>
@@ -840,7 +841,7 @@ class Component extends DCLogic {
     servicos: [],
     clientes: [],
     notas: [],
-    importOpen: null, importStep: 'pick', importFileName: '', importRows: [], importSkipped: 0, importTotal: 0, importErr: '', importBusy: false
+    importOpen: null, importStep: 'pick', importFileName: '', importRows: [], importSkipped: 0, importDups: 0, importTotal: 0, importErr: '', importBusy: false
   };
 
   cats = ['Forros', 'Molduras', 'Sancas', 'Divisórias', 'Drywall', 'Parede 3D', 'Reboco', 'Decoração'];
@@ -1209,29 +1210,111 @@ class Component extends DCLogic {
     this.setState(st => ({ clientes: st.clientes.filter(x => x.id !== rec.id), sel: null }));
   };
 
-  // ---- importação de CSV (produtos e clientes)
+  // ---- importação de CSV
+  // Disponível em Clientes, Produtos, Serviços, nas listagens de documentos
+  // (orçamentos, pedidos de venda…) e em todos os cadastros genéricos (gdefs).
+  // Os nomes de coluna seguem os arquivos exportados pelo sistema anterior
+  // (produtos.csv, ListagemOrcamento.csv, ListagemPedidoVenda.csv,
+  // ListagemFaturamento.csv). O cabeçalho é comparado sem acento e em
+  // maiúsculas; colunas que o sistema não tem (NCM, CEST, código de barras,
+  // chave de acesso…) são ignoradas.
+  //   num  = coluna numérica ("R$ 1.234,56" vira 1234.56)
+  //   def  = valor usado quando a coluna não existe ou vem vazia
+  //   prev = título da coluna na pré-visualização
   importSchemas = {
     produtos: [
-      { key: 'cod', aliases: ['CODIGO', 'COD'] },
-      { key: 'nome', aliases: ['NOME', 'PRODUTO', 'DESCRICAO', 'DESCRICAO DO PRODUTO'] },
-      { key: 'cat', aliases: ['GRUPO', 'CATEGORIA'] },
-      { key: 'un', aliases: ['UNIDADE', 'UN'] },
-      { key: 'preco', aliases: ['PRECO VENDA', 'PRECO', 'VALOR', 'VALOR VENDA'] },
-      { key: 'estoque', aliases: ['ESTOQUE', 'ESTOQUE ATUAL', 'QUANTIDADE', 'QTD'] }
+      { key: 'cod', aliases: ['CODIGO', 'COD'], prev: 'Código' },
+      { key: 'nome', aliases: ['NOME', 'PRODUTO', 'DESCRICAO', 'DESCRICAO DO PRODUTO'], prev: 'Produto' },
+      { key: 'cat', aliases: ['GRUPO', 'CATEGORIA'], prev: 'Categoria' },
+      { key: 'un', aliases: ['UNIDADE', 'UN', 'UND'], def: 'un', prev: 'Un.' },
+      { key: 'preco', aliases: ['PRECO VENDA', 'PRECO DE VENDA', 'PRECO', 'VALOR', 'VALOR VENDA'], num: 1, prev: 'Preço' },
+      { key: 'estoque', aliases: ['ESTOQUE', 'ESTOQUE ATUAL', 'QUANTIDADE', 'QTD'], num: 1 }
+    ],
+    servicos: [
+      { key: 'cod', aliases: ['CODIGO', 'COD'], prev: 'Código' },
+      { key: 'nome', aliases: ['NOME', 'SERVICO', 'DESCRICAO', 'DESCRICAO DO SERVICO'], prev: 'Serviço' },
+      { key: 'cat', aliases: ['GRUPO', 'CATEGORIA'], prev: 'Categoria' },
+      { key: 'un', aliases: ['UNIDADE', 'UN', 'UND', 'UNIDADE DE MEDIDA'], def: 'm²', prev: 'Un.' },
+      { key: 'preco', aliases: ['PRECO VENDA', 'PRECO DE VENDA', 'PRECO', 'VALOR'], num: 1, prev: 'Preço' },
+      { key: 'prazo', aliases: ['PRAZO', 'PRAZO ESTIMADO'] }
     ],
     clientes: [
-      { key: 'nome', aliases: ['NOME', 'NOME / RAZAO SOCIAL', 'RAZAO SOCIAL', 'CLIENTE'] },
-      { key: 'fantasia', aliases: ['FANTASIA', 'NOME FANTASIA'] },
-      { key: 'doc', aliases: ['CPF / CNPJ', 'CPF/CNPJ', 'CPF', 'CNPJ', 'DOCUMENTO'] },
-      { key: 'tel', aliases: ['TELEFONE', 'FONE', 'TEL'] },
+      { key: 'nome', aliases: ['NOME', 'NOME / RAZAO SOCIAL', 'RAZAO SOCIAL', 'CLIENTE'], prev: 'Nome' },
+      { key: 'fantasia', aliases: ['FANTASIA', 'NOME FANTASIA'], def: '—' },
+      { key: 'doc', aliases: ['CPF / CNPJ', 'CPF/CNPJ', 'CNPJ/CPF', 'CNPJ / CPF', 'CPF', 'CNPJ', 'DOCUMENTO'], def: '—', prev: 'Documento' },
+      { key: 'tel', aliases: ['TELEFONE', 'FONE', 'TEL'], prev: 'Telefone' },
       { key: 'cel', aliases: ['CELULAR', 'CEL'] },
-      { key: 'municipio', aliases: ['MUNICIPIO', 'CIDADE'] },
-      { key: 'uf', aliases: ['UF', 'ESTADO'] },
+      { key: 'municipio', aliases: ['MUNICIPIO', 'CIDADE'], prev: 'Município' },
+      { key: 'uf', aliases: ['UF', 'ESTADO'], def: 'BA' },
       { key: 'end', aliases: ['ENDERECO', 'ENDERECO DA OBRA', 'ENDERECO COMPLETO'] }
+    ],
+    documentos: [
+      { key: 'numero', aliases: ['NUMERO', 'Nº', 'N', 'NO', 'NUM', 'ORCAMENTO', 'PEDIDO', 'NUMERO ORCAMENTO', 'NUMERO DO ORCAMENTO', 'NUMERO PEDIDO', 'NUMERO DO PEDIDO'] },
+      { key: 'emissao', aliases: ['EMISSAO', 'DATA', 'DATA EMISSAO', 'DATA DE EMISSAO'] },
+      { key: 'cliente', aliases: ['CLIENTE', 'NOME', 'NOME CLIENTE', 'NOME DO CLIENTE', 'RAZAO SOCIAL'] },
+      { key: 'doc', aliases: ['CNPJ/CPF', 'CPF/CNPJ', 'CPF / CNPJ', 'CNPJ / CPF', 'CPF', 'CNPJ'] },
+      { key: 'item', aliases: ['PRODUTO', 'DESCRICAO', 'ITEM', 'DESCRICAO DO PRODUTO', 'DESCRICAO DO ITEM', 'SERVICO', 'PRODUTO / SERVICO', 'PRODUTO/SERVICO'] },
+      { key: 'un', aliases: ['UNIDADE', 'UN', 'UND'] },
+      { key: 'qtd', aliases: ['QUANTIDADE', 'QTD', 'QTDE', 'QUANT'] },
+      { key: 'preco', aliases: ['PRECO', 'PRECO UNITARIO', 'VALOR UNITARIO', 'VALOR UN', 'VALOR UNIT', 'UNITARIO', 'PRECO VENDA'] },
+      { key: 'total', aliases: ['TOTAL', 'VALOR TOTAL', 'VALOR', 'TOTAL DO ITEM'] },
+      { key: 'desc', aliases: ['DESCONTO', 'DESCONTO (R$)', 'DESC'] },
+      { key: 'obs', aliases: ['OBSERVACAO', 'OBSERVACOES', 'OBS'] },
+      { key: 'validade', aliases: ['VALIDADE', 'ENTREGA', 'DATA ENTREGA', 'DATA DE ENTREGA', 'PREVISAO'] },
+      { key: 'sit', aliases: ['SITUACAO', 'STATUS'] }
     ]
   };
 
-  normHeader(v) { return String(v || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().trim(); }
+  // catálogos (tela -> onde ficam no estado e na API) e tipo de documento de cada listagem
+  importCatalogos = {
+    produtos: { state: 'materiais', api: '/api/produtos', titulo: 'Importar produtos', unidade: 'produto(s)', ajuda: 'Colunas reconhecidas: Código, Nome/Produto, Grupo/Categoria, Unidade, Preço de venda, Estoque.' },
+    servicos: { state: 'servicos', api: '/api/servicos', titulo: 'Importar serviços', unidade: 'serviço(s)', ajuda: 'Colunas reconhecidas: Código, Nome/Serviço, Grupo/Categoria, Unidade, Preço, Prazo.' }
+  };
+  importDocTipos = { orcamentos: 'Orçamento', pedvenda: 'Pedido de Venda', os: 'Ordem de Serviço', notaservico: 'Recibo' };
+  importDocPlural = { 'Orçamento': 'orçamentos', 'Pedido de Venda': 'pedidos de venda', 'Ordem de Serviço': 'ordens de serviço', 'Recibo': 'recibos' };
+
+  // Cadastros genéricos: cada coluna aceita o próprio título (ex.: "Vencimento")
+  // e mais estes nomes alternativos, pela chave da coluna em gdefs.
+  importGdAliases = {
+    cod: ['CODIGO', 'COD'], num: ['NUMERO', 'Nº', 'NUM'], nf: ['NUMERO', 'NF', 'NOTA', 'NUMERO NF'], doc: ['DOCUMENTO', 'NUMERO'],
+    nome: ['NOME', 'RAZAO SOCIAL', 'NOME / RAZAO SOCIAL'], cnpj: ['CNPJ', 'CNPJ/CPF', 'CPF/CNPJ'], contato: ['CONTATO'],
+    tel: ['TELEFONE', 'FONE', 'TEL'], cidade: ['CIDADE', 'MUNICIPIO', 'CIDADE/UF'], cliente: ['CLIENTE', 'NOME CLIENTE'], forn: ['FORNECEDOR', 'EMITENTE'],
+    emissao: ['EMISSAO', 'DATA EMISSAO', 'DATA DE EMISSAO'], venc: ['VENCIMENTO', 'VENC'], previsao: ['PREVISAO', 'ENTREGA'], data: ['DATA', 'DATA/HORA'],
+    valor: ['VALOR', 'TOTAL', 'VALOR TOTAL'], total: ['TOTAL', 'VALOR', 'VALOR TOTAL'], recebido: ['RECEBIDO', 'VALOR RECEBIDO'],
+    forma: ['FORMA DE PAGAMENTO', 'FORMA PGTO', 'FORMA PAGAMENTO', 'FORMA'], sit: ['SITUACAO', 'STATUS', 'STATUS NFE', 'MANIFESTACAO'],
+    chave: ['CHAVE', 'CHAVE DE ACESSO'], desc: ['DESCRICAO'], hist: ['HISTORICO'], tipo: ['TIPO', 'OPERACAO'], user: ['USUARIO', 'LOGIN'], cat: ['CATEGORIA']
+  };
+
+  // O que a tela `page` importa (ou null se a tela não tem importação).
+  importInfo(page) {
+    if (page === 'clientes') return {
+      kind: 'clientes', schema: this.importSchemas.clientes, api: '/api/clientes', state: 'clientes',
+      fixos: { contato: '', ativo: 'Sim', dtCompra: '—', nasc: '—', rua: '', num: '', bairro: '', cep: '' },
+      titulo: 'Importar clientes', unidade: 'cliente(s)',
+      ajuda: 'Colunas reconhecidas: Nome, Fantasia, CPF/CNPJ, Telefone, Celular, Município, UF, Endereço.'
+    };
+    const catalogo = this.importCatalogos[page];
+    if (catalogo) return { kind: 'catalogo', schema: this.importSchemas[page], fixos: {}, ...catalogo };
+    const gd = this.gdefs[page];
+    if (gd) {
+      const curto = gd.title.replace(/^Listagem de /, '').replace(/^Relação /, '').replace(/^Gerenciador de /, '').replace(/^Download de /, '').replace(/ — .*$/, '');
+      return {
+        kind: 'gd', gd, api: '/api/cadastros/' + gd.seed,
+        schema: gd.cols.map(c => ({ key: c[2], money: c[3] === 'money', aliases: [this.normHeader(c[0]), this.normHeader(c[2]), ...(this.importGdAliases[c[2]] || [])] })),
+        titulo: 'Importar — ' + curto, unidade: 'registro(s)',
+        ajuda: 'Colunas reconhecidas: ' + gd.cols.map(c => c[0]).join(', ') + '.'
+      };
+    }
+    const tipo = this.importDocTipos[page];
+    if (tipo) return {
+      kind: 'doc', tipo, schema: this.importSchemas.documentos,
+      titulo: 'Importar ' + this.importDocPlural[tipo], unidade: 'documento(s)',
+      ajuda: 'Aceita a listagem exportada (uma linha por documento: Número, Emissão, Cliente, CNPJ/CPF, Total, Validade ou Entrega, Situação) ou um arquivo com uma linha por item (Produto, Unidade, Quantidade, Preço, Desconto) — linhas com o mesmo Número viram um documento só.'
+    };
+    return null;
+  }
+
+  normHeader(v) { return String(v || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/\s+/g, ' ').trim(); }
 
   parseNumBR(v) {
     let s = String(v === undefined || v === null ? '' : v).trim();
@@ -1241,6 +1324,14 @@ class Component extends DCLogic {
     else if (s.indexOf(',') >= 0) s = s.replace(',', '.');
     const n = parseFloat(s);
     return isNaN(n) ? 0 : n;
+  }
+
+  // "14/11/2026 11:48:00" (horário da Bahia) -> ISO com fuso, para gravar a emissão de origem
+  dataBRparaISO(v) {
+    const m = String(v || '').match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/);
+    if (!m) return '';
+    const p = x => String(x || 0).padStart(2, '0');
+    return m[3] + '-' + p(m[2]) + '-' + p(m[1]) + 'T' + p(m[4]) + ':' + p(m[5]) + ':' + p(m[6]) + '-03:00';
   }
 
   parseCsvText(text) {
@@ -1268,83 +1359,179 @@ class Component extends DCLogic {
     return { headers, rows };
   }
 
-  openImport = (type) => this.setState({ importOpen: type, importStep: 'pick', importFileName: '', importRows: [], importSkipped: 0, importTotal: 0, importErr: '', importBusy: false });
-  closeImport = () => this.setState({ importOpen: null, importStep: 'pick', importFileName: '', importRows: [], importSkipped: 0, importTotal: 0, importErr: '', importBusy: false });
-  escolherOutroArquivo = () => this.setState({ importStep: 'pick', importFileName: '', importRows: [], importSkipped: 0, importTotal: 0, importErr: '' });
+  openImport = (type) => this.setState({ importOpen: type, importStep: 'pick', importFileName: '', importRows: [], importSkipped: 0, importDups: 0, importTotal: 0, importErr: '', importBusy: false });
+  closeImport = () => this.setState({ importOpen: null, importStep: 'pick', importFileName: '', importRows: [], importSkipped: 0, importDups: 0, importTotal: 0, importErr: '', importBusy: false });
+  escolherOutroArquivo = () => this.setState({ importStep: 'pick', importFileName: '', importRows: [], importSkipped: 0, importDups: 0, importTotal: 0, importErr: '' });
 
   onImportFile = (e) => {
     const file = e.target.files && e.target.files[0];
     e.target.value = '';
     if (!file) return;
-    const type = this.state.importOpen;
+    const info = this.importInfo(this.state.importOpen);
+    if (!info) return;
     const reader = new FileReader();
     reader.onload = () => {
       try {
-        const { headers, rows } = this.parseCsvText(String(reader.result || ''));
+        // exportações de sistemas antigos costumam vir em ANSI (Windows-1252), não
+        // em UTF-8: se o arquivo não for UTF-8 válido, lê como ANSI para não
+        // perder os acentos (e, com eles, colunas como "Número" e "Situação").
+        let text;
+        try { text = new TextDecoder('utf-8', { fatal: true }).decode(reader.result); }
+        catch (err) { text = new TextDecoder('windows-1252').decode(reader.result); }
+        const { headers, rows } = this.parseCsvText(text);
         if (!headers.length || !rows.length) { this.setState({ importErr: 'Arquivo vazio ou em formato inválido.' }); return; }
         const normHeaders = headers.map(h => this.normHeader(h));
-        const schema = this.importSchemas[type];
         const colMap = {};
-        schema.forEach(f => {
+        info.schema.forEach(f => {
           const idx = normHeaders.findIndex(h => f.aliases.indexOf(h) >= 0);
           if (idx >= 0) colMap[f.key] = idx;
         });
-        if (colMap.nome === undefined) { this.setState({ importErr: 'Não encontramos a coluna de nome no arquivo. Verifique o cabeçalho do CSV.' }); return; }
-        let skipped = 0;
-        const parsedRows = rows.map(cols => {
-          const nome = (cols[colMap.nome] || '').trim();
-          if (!nome) { skipped++; return null; }
-          if (type === 'produtos') {
-            return {
-              cod: colMap.cod !== undefined ? (cols[colMap.cod] || '').trim() : '',
-              nome,
-              cat: (colMap.cat !== undefined && (cols[colMap.cat] || '').trim()) || this.cats[0],
-              un: (colMap.un !== undefined && (cols[colMap.un] || '').trim()) || 'un',
-              preco: colMap.preco !== undefined ? this.parseNumBR(cols[colMap.preco]) : 0,
-              estoque: colMap.estoque !== undefined ? this.parseNumBR(cols[colMap.estoque]) : 0
-            };
-          }
-          return {
-            nome,
-            fantasia: (colMap.fantasia !== undefined && (cols[colMap.fantasia] || '').trim()) || '—',
-            doc: (colMap.doc !== undefined && (cols[colMap.doc] || '').trim()) || '—',
-            tel: colMap.tel !== undefined ? (cols[colMap.tel] || '').trim() : '',
-            cel: colMap.cel !== undefined ? (cols[colMap.cel] || '').trim() : '',
-            municipio: colMap.municipio !== undefined ? (cols[colMap.municipio] || '').trim() : '',
-            uf: (colMap.uf !== undefined && (cols[colMap.uf] || '').trim()) || 'BA',
-            ativo: 'Sim', dtCompra: '—', nasc: '—', rua: '', num: '', bairro: '', cep: '',
-            end: colMap.end !== undefined ? (cols[colMap.end] || '').trim() : ''
-          };
-        }).filter(Boolean);
-        this.setState({ importStep: 'preview', importFileName: file.name, importRows: parsedRows, importSkipped: skipped, importTotal: rows.length, importErr: '' });
+        const out = this.lerCsv(info, rows, colMap);
+        if (out.err) { this.setState({ importErr: out.err }); return; }
+        this.setState({ importStep: 'preview', importFileName: file.name, importRows: out.rows, importSkipped: out.skipped, importDups: out.dups, importTotal: rows.length, importErr: '' });
       } catch (err) {
         this.setState({ importErr: 'Não foi possível ler o arquivo. Confirme que é um CSV válido.' });
       }
     };
     reader.onerror = () => this.setState({ importErr: 'Não foi possível ler o arquivo.' });
-    reader.readAsText(file, 'UTF-8');
+    reader.readAsArrayBuffer(file);
+  };
+
+  // Converte as linhas do CSV nos registros a gravar. Em todos os tipos, o que
+  // já existe no sistema (ou se repete no arquivo) fica de fora — assim dá para
+  // importar de novo uma listagem atualizada sem duplicar o que já entrou.
+  lerCsv(info, rows, colMap) {
+    const s = this.state, N = v => this.normHeader(v), dig = v => String(v || '').replace(/\D/g, '');
+    const col = (cols, k) => colMap[k] !== undefined ? (cols[colMap[k]] || '').trim() : '';
+    const vistos = new Set(), out = [];
+    let skipped = 0, dups = 0;
+    const novo = chave => { if (vistos.has(chave)) { dups++; return false; } vistos.add(chave); return true; };
+
+    // documentos: linhas com o mesmo número viram um documento só (sem número,
+    // agrupa pelo cliente). Listagem sem coluna de produto traz só o total —
+    // cada documento entra então com um item único nesse valor.
+    if (info.kind === 'doc') {
+      if (colMap.item === undefined && colMap.total === undefined && colMap.preco === undefined) return { err: 'Não encontramos a coluna de produto/descrição nem a de valor (Total) no arquivo. Verifique o cabeçalho do CSV.' };
+      s.notas.forEach(n => { if (n.tipo === info.tipo && n.numero) vistos.add('n:' + n.numero); });
+      const porChave = {};
+      rows.forEach(cols => {
+        const numero = col(cols, 'numero'), cliente = col(cols, 'cliente'), nomeItem = col(cols, 'item');
+        const qtd = this.parseNumBR(col(cols, 'qtd')) || 1;
+        const preco = col(cols, 'preco') !== '' ? this.parseNumBR(col(cols, 'preco')) : this.parseNumBR(col(cols, 'total')) / qtd;
+        if (!nomeItem && !preco) { skipped++; return; }
+        const chave = numero ? 'n:' + numero : cliente ? 'c:' + N(cliente) : 'unico';
+        let g = porChave[chave];
+        if (g === undefined) {
+          if (numero && vistos.has(chave)) { porChave[chave] = null; dups++; return; }
+          g = porChave[chave] = { numero, cliente: '', doc: '', emissao: '', validade: '', sit: '', obs: '', desc: 0, itens: [] };
+          out.push(g);
+        }
+        if (g === null) return;
+        ['cliente', 'doc', 'emissao', 'validade', 'sit', 'obs'].forEach(k => { if (!g[k]) g[k] = col(cols, k); });
+        g.desc += this.parseNumBR(col(cols, 'desc'));
+        g.itens.push({ nome: nomeItem || (info.tipo + (numero ? ' nº ' + numero : '') + ' — valor total importado'), un: col(cols, 'un') || 'un', qtd, preco });
+      });
+      out.forEach(g => { const t = N(g.sit); g.sit = /CANCEL/.test(t) ? 'Cancelado' : /IMPORT|FATUR|FINALIZ|CONCLU/.test(t) ? 'Importado' : 'Pendente'; });
+      return { rows: out, skipped, dups };
+    }
+
+    // cadastros genéricos: uma linha do CSV = um registro
+    if (info.kind === 'gd') {
+      const gd = info.gd;
+      if (!info.schema.some(f => colMap[f.key] !== undefined)) return { err: 'Não reconhecemos nenhuma coluna deste cadastro no arquivo. Colunas esperadas: ' + gd.cols.map(c => c[0]).join(', ') + '.' };
+      const chaveDe = r => info.schema.map(f => f.money ? String(Number(r[f.key]) || 0) : String(r[f.key] === undefined || r[f.key] === null ? '' : r[f.key]).trim()).join('|');
+      (s.seed[gd.seed] || []).forEach(r => vistos.add(chaveDe(r)));
+      const opcoes = gd.filtros && gd.filtroKey ? gd.filtros.filter(f => f !== 'Todos') : null;
+      rows.forEach(cols => {
+        const r = {};
+        let vazio = true;
+        info.schema.forEach(f => {
+          let v = col(cols, f.key);
+          if (v) vazio = false;
+          if (f.money) v = this.parseNumBR(v);
+          else if (opcoes && f.key === gd.filtroKey && v) {
+            // situação: usa a opção do sistema que corresponde ao texto do arquivo
+            // (ex.: "Autorizado o uso da NF-e" -> Emitida, "Cancelamento…" -> Cancelada)
+            const t = N(v);
+            v = opcoes.find(o => N(o) === t)
+              || (/CANCEL/.test(t) && opcoes.find(o => /CANCEL/.test(N(o))))
+              || (/AUTORIZ|EMITID/.test(t) && opcoes.find(o => /EMITID|AUTORIZ/.test(N(o))))
+              || v;
+          }
+          r[f.key] = v;
+        });
+        if (vazio) { skipped++; return; }
+        if (novo(chaveDe(r))) out.push(r);
+      });
+      return { rows: out, skipped, dups };
+    }
+
+    // clientes e catálogos
+    if (colMap.nome === undefined) return { err: 'Não encontramos a coluna de nome no arquivo. Verifique o cabeçalho do CSV.' };
+    const chaveDe = r => info.kind === 'clientes' ? N(r.nome) + '|' + dig(r.doc) : N(r.cod) + '|' + N(r.nome);
+    s[info.state].forEach(r => vistos.add(chaveDe(r)));
+    rows.forEach(cols => {
+      if (!col(cols, 'nome')) { skipped++; return; }
+      const r = { ...info.fixos };
+      info.schema.forEach(f => { const v = col(cols, f.key); r[f.key] = f.num ? this.parseNumBR(v) : (v || f.def || ''); });
+      if (novo(chaveDe(r))) out.push(r);
+    });
+    return { rows: out, skipped, dups };
+  }
+
+  // Cliente já cadastrado com o mesmo CPF/CNPJ (ou código, só os dígitos). Sem
+  // documento no arquivo, vale o nome; com documento, o nome só serve para
+  // achar um cadastro que ainda não tem documento — assim dois clientes de
+  // mesmo nome e códigos diferentes (ex.: "ORCAMENTO" 94 e 98) não se misturam.
+  acharCliente(lista, nome, doc) {
+    const dig = v => String(v || '').replace(/\D/g, '');
+    const d = dig(doc), n = this.normHeader(nome);
+    if (d) return lista.find(c => dig(c.doc) === d) || (n && lista.find(c => !dig(c.doc) && this.normHeader(c.nome) === n)) || null;
+    return (n && lista.find(c => this.normHeader(c.nome) === n)) || null;
+  }
+
+  // Grava os documentos lidos do CSV, mantendo número, emissão, validade e
+  // situação de origem. Cliente que ainda não existe é cadastrado na hora.
+  importarDocumentos = async (tipo, grupos) => {
+    const rnd = () => Date.now() + Math.random().toString(16).slice(2);
+    const clientes = this.state.clientes.slice(), novosCli = [], notas = [];
+    let seq = this.state.seq, falhas = 0;
+    for (const g of grupos) {
+      let cli = this.acharCliente(clientes, g.cliente, g.doc);
+      if (!cli && g.cliente) {
+        const novo = { nome: g.cliente, fantasia: '—', contato: '', doc: g.doc || '—', tel: '', cel: '', municipio: '', uf: 'BA', ativo: 'Sim', dtCompra: '—', nasc: '—', rua: '', num: '', bairro: '', cep: '', end: '' };
+        try { cli = await this.api('/api/clientes', { method: 'POST', body: JSON.stringify(novo) }); }
+        catch (e) { cli = { ...novo, id: 'c' + rnd() }; }
+        clientes.unshift(cli);
+        novosCli.unshift(cli);
+      }
+      const payload = { tipo, clienteId: cli ? cli.id : '', obs: g.obs, desc: g.desc || 0, itens: g.itens, numero: g.numero, emissao: this.dataBRparaISO(g.emissao), validade: g.validade, sit: g.sit };
+      try { notas.unshift(await this.api('/api/notas', { method: 'POST', body: JSON.stringify(payload) })); }
+      catch (e) {
+        falhas++;
+        notas.unshift({ id: 'n' + rnd(), numero: g.numero || String(seq++).padStart(6, '0'), tipo, cliente: payload.clienteId, obs: g.obs, desc: payload.desc, sit: g.sit, validade: g.validade,
+          data: g.emissao || (new Date().toLocaleDateString('pt-BR') + ' ' + new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })), itens: g.itens });
+      }
+    }
+    this.setState(st => ({ clientes: [...novosCli, ...st.clientes], notas: [...notas, ...st.notas], seq }));
+    // tudo gravado no banco: recarrega para a lista ficar na ordem de emissão
+    if (!falhas) await this.loadNotas();
   };
 
   confirmImport = async () => {
     const { importOpen, importRows, importBusy } = this.state;
     if (!importRows.length || importBusy) return;
+    const info = this.importInfo(importOpen);
+    if (!info) return;
     this.setState({ importBusy: true });
-    if (importOpen === 'produtos') {
-      const criados = [];
-      for (const r of importRows) {
-        try { criados.push(await this.api('/api/produtos', { method: 'POST', body: JSON.stringify(r) })); }
-        catch (e) { criados.push({ ...r, id: 'm' + Date.now() + Math.random().toString(16).slice(2) }); }
-      }
-      this.setState(st => ({ materiais: [...criados, ...st.materiais] }));
-      this.closeImport();
-      return;
-    }
+    if (info.kind === 'doc') { await this.importarDocumentos(info.tipo, importRows); this.closeImport(); return; }
     const criados = [];
     for (const r of importRows) {
-      try { criados.push(await this.api('/api/clientes', { method: 'POST', body: JSON.stringify(r) })); }
-      catch (e) { criados.push({ ...r, id: 'c' + Date.now() + Math.random().toString(16).slice(2) }); }
+      try { criados.unshift(await this.api(info.api, { method: 'POST', body: JSON.stringify(r) })); }
+      catch (e) { criados.unshift({ ...r, id: info.kind[0] + Date.now() + Math.random().toString(16).slice(2) }); }
     }
-    this.setState(st => ({ clientes: [...criados, ...st.clientes] }));
+    if (info.kind === 'gd') this.setState(st => ({ seed: { ...st.seed, [info.gd.seed]: [...criados, ...(st.seed[info.gd.seed] || [])] } }));
+    else this.setState(st => ({ [info.state]: [...criados, ...st[info.state]] }));
     this.closeImport();
   };
 
@@ -1762,6 +1949,7 @@ class Component extends DCLogic {
         { label: '⊘ Cancelar documento', style: btn('ghost'), go: () => selNota && this.patchNota(selNota.id, { sit: 'Cancelado' }) },
         { label: '⎙ Imprimir', style: btn('normal'), go: () => selNota && this.setState({ printId: selNota.id }) },
         { label: '✎ Editar', style: btn('normal'), go: () => selNota && this.editarNota(selNota) },
+        ...(this.importInfo(page) ? [{ label: '⭱ Importar CSV', style: btn('normal'), go: () => this.openImport(page) }] : []),
         { label: '+ Novo', style: btn('primary'), go: this.novaDe(docPages[page]) }
       ];
     } else if (isCadList) {
@@ -1771,7 +1959,7 @@ class Component extends DCLogic {
       actions = [
         { label: '⊘ Excluir', style: btn('ghost'), go: () => rec && (key === 'clientes' ? this.excluirCliente(rec) : this.excluirCatalogo(key, rec)) },
         { label: '✎ Editar', style: btn('normal'), go: () => rec && this.openModal(type, rec) },
-        ...(page === 'clientes' || page === 'produtos' ? [{ label: '⭱ Importar CSV', style: btn('normal'), go: () => this.openImport(page) }] : []),
+        { label: '⭱ Importar CSV', style: btn('normal'), go: () => this.openImport(page) },
         { label: '+ Novo', style: btn('primary'), go: () => this.openModal(type) }
       ];
     } else if (gd) {
@@ -1829,6 +2017,9 @@ class Component extends DCLogic {
       }
     }
 
+    // cadastros genéricos: importação de CSV ao lado do botão principal
+    if (gd && !isDocList) actions.splice(Math.max(0, actions.length - 1), 0, { label: '⭱ Importar CSV', style: btn('normal'), go: () => this.openImport(page) });
+
     // ---- nova nota
     const tiposDoc = this.tipos.map(tp => ({
       label: tp, go: () => this.setState({ novaTipo: tp }),
@@ -1877,29 +2068,39 @@ class Component extends DCLogic {
     }
 
     // ---- importação CSV
-    const importHelps = {
-      produtos: 'Colunas reconhecidas: Código, Nome/Produto, Categoria/Grupo, Unidade, Preço de venda, Estoque.',
-      clientes: 'Colunas reconhecidas: Nome, Fantasia, CPF/CNPJ, Telefone, Celular, Município, UF, Endereço.'
-    };
-    const importPreviewCols = s.importOpen === 'produtos' ? ['Código', 'Produto', 'Categoria', 'Un.', 'Preço'] : ['Nome', 'Documento', 'Telefone', 'Município'];
-    const importPreviewRows = s.importRows.slice(0, 6).map(r => ({
-      cells: (s.importOpen === 'produtos'
-        ? [r.cod || '—', r.nome, r.cat, r.un, this.money(r.preco)]
-        : [r.nome, r.doc, r.tel || '—', r.municipio || '—']
-      ).map(v => ({ v }))
-    }));
+    const impInfo = s.importOpen ? this.importInfo(s.importOpen) : null;
+    const impKind = impInfo ? impInfo.kind : '';
+    let importPreviewCols = [], impCells = () => [];
+    if (impKind === 'doc') {
+      importPreviewCols = ['Número', 'Emissão', 'Cliente', 'Itens', 'Total', 'Situação'];
+      impCells = r => [r.numero || '—', r.emissao || '—', r.cliente || 'Sem cliente', String(r.itens.length), M(r.itens.reduce((a, i) => a + i.qtd * i.preco, 0) - r.desc), r.sit];
+    } else if (impKind === 'gd') {
+      const cs = impInfo.gd.cols.slice(0, 5);
+      importPreviewCols = cs.map(c => c[0]);
+      impCells = r => cs.map(c => c[3] === 'money' ? M(r[c[2]]) : (r[c[2]] || '—'));
+    } else if (impInfo) {
+      const cs = impInfo.schema.filter(f => f.prev);
+      importPreviewCols = cs.map(f => f.prev);
+      impCells = r => cs.map(f => f.num ? M(r[f.key]) : (r[f.key] || '—'));
+    }
+    const importPreviewRows = s.importRows.slice(0, 6).map(r => ({ cells: impCells(r).map(v => ({ v })) }));
+    const impCliNovos = impKind === 'doc' ? new Set(s.importRows.filter(g => g.cliente && !this.acharCliente(s.clientes, g.cliente, g.doc)).map(g => this.normHeader(g.cliente) + '|' + String(g.doc || '').replace(/\D/g, ''))).size : 0;
+    const impUnidade = impInfo ? impInfo.unidade : 'registro(s)';
     const importVars = {
       importModalOpen: !!s.importOpen,
-      importTitle: s.importOpen === 'produtos' ? 'Importar produtos' : 'Importar clientes',
-      importHelp: importHelps[s.importOpen] || '',
+      importTitle: impInfo ? impInfo.titulo : '',
+      importHelp: impInfo ? impInfo.ajuda : '',
       hasImportErr: !!s.importErr, importErr: s.importErr,
       isImportPick: s.importStep === 'pick', isImportPreview: s.importStep === 'preview',
       importFileName: s.importFileName,
-      importCountLabel: s.importRows.length + ' registro(s) prontos para importar' + (s.importSkipped ? ' · ' + s.importSkipped + ' ignorado(s) sem nome' : ''),
+      importCountLabel: s.importRows.length + ' ' + impUnidade + ' prontos para importar'
+        + (impCliNovos ? ' · ' + impCliNovos + ' cliente(s) novo(s) serão cadastrados' : '')
+        + (s.importDups ? ' · ' + s.importDups + ' já existente(s), ignorado(s)' : '')
+        + (s.importSkipped ? ' · ' + s.importSkipped + ' linha(s) em branco ignorada(s)' : ''),
       importPreviewCols, importPreviewRows,
       hasMoreImportRows: s.importRows.length > 6, importRowsTotal: String(s.importRows.length),
       confirmImportDisabled: s.importRows.length === 0 || s.importBusy,
-      confirmImportLabel: s.importBusy ? 'Importando…' : '⤓ Importar ' + s.importRows.length + ' registro(s)',
+      confirmImportLabel: s.importBusy ? 'Importando…' : '⤓ Importar ' + s.importRows.length + ' ' + impUnidade,
       onImportFile: this.onImportFile, closeImport: this.closeImport, escolherOutroArquivo: this.escolherOutroArquivo, confirmImport: this.confirmImport
     };
 
@@ -1909,15 +2110,39 @@ class Component extends DCLogic {
     if (pn) {
       const tt = this.notaTotals(pn), c = s.clientes.find(x => x.id === pn.cliente);
       const cat = s.materiais.concat(s.servicos);
+      // Impressão em meia folha A4 (210 × 148,5 mm): o que não couber numa meia
+      // folha continua em outra — a 2ª sai na metade de baixo da mesma página
+      // A4, a 3ª na página seguinte… —, com cabeçalho e cliente repetidos;
+      // totais, observações e assinatura ficam só na última.
+      // Medidas em mm, espelhando as alturas fixas do template (.gf-folha):
+      //   area     = espaço para itens + rodapé (148 na impressão − cabeçalho 20
+      //              − cliente 13,5 − títulos da tabela 5 − margem de baixo 6)
+      //   linha    = altura de um item      continua = faixa "Continua na folha…"
+      //   rodape   = totais 5,5 + pgto/validade 5 + assinatura 12, com folga
+      //              (as observações entram à parte, por linha)
+      //   obsLinha = altura de uma linha de observação; obsChars = letras por linha
+      const FOLHA = { area: 103.5, linha: 4, continua: 5, rodape: 24, obsLinha: 3.5, obsMax: 12, obsChars: 105 };
+      const itensP = pn.itens.map(i => {
+        const ref = cat.find(x => x.nome === i.nome) || {};
+        return { cod: ref.cod || '—', nome: (i.nome || '').toUpperCase(), un: (i.un || 'un').toUpperCase(), qtd: Number(i.qtd).toFixed(1), preco: M(i.preco), desc: M(0), total: M(i.qtd * i.preco) };
+      });
+      const obsTxt = pn.obs || '';
+      const obsLinhas = Math.min(FOLHA.obsMax, obsTxt.split('\n').reduce((a, l, k) => a + Math.max(1, Math.ceil((l.length + (k ? 0 : 14)) / FOLHA.obsChars)), 0));
+      const capUltima = Math.max(1, Math.floor((FOLHA.area - FOLHA.rodape - obsLinhas * FOLHA.obsLinha) / FOLHA.linha));
+      const capCheia = Math.floor((FOLHA.area - FOLHA.continua) / FOLHA.linha);
+      const grupos = [];
+      let resto = itensP;
+      // a última folha sempre leva pelo menos 1 item junto com os totais
+      while (resto.length > capUltima) { const n = Math.min(capCheia, resto.length - 1); grupos.push(resto.slice(0, n)); resto = resto.slice(n); }
+      grupos.push(resto);
+      const pFolhas = grupos.map((g, k) => ({ itens: g, folha: (k + 1) + '/' + grupos.length, proxima: (k + 2) + '/' + grupos.length, isLast: k === grupos.length - 1, isCont: k < grupos.length - 1 }));
       pv = {
+        pFolhas, pFolhasInfo: 'meia folha A4 · ' + (grupos.length === 1 ? '1 folha' : grupos.length + ' folhas, 2 por página A4'),
+        pObsStyle: 'flex:none;height:' + (obsLinhas * FOLHA.obsLinha) + 'mm;line-height:' + FOLHA.obsLinha + 'mm;white-space:pre-wrap;overflow:hidden;padding:0 1.5mm',
         pTipo: pn.tipo, pNumero: pn.numero, pData: (pn.data || '').split(' ')[0], pImpresso: new Date().toLocaleString('pt-BR'),
         pCliNome: c ? c.nome : 'NÃO CADASTRADO', pCliDoc: c ? c.doc : '—', pCliTel: c ? c.tel : '—',
         pCliRua: c ? (c.rua || c.end || '') : '', pCliNum: c ? c.num : '', pCliBairro: c ? c.bairro : '', pCliCep: c ? c.cep : '',
         pCliMun: c ? [c.municipio, c.uf].filter(Boolean).join(' - ') : '', pVendedor: '—',
-        pItens: pn.itens.map(i => {
-          const ref = cat.find(x => x.nome === i.nome) || {};
-          return { cod: ref.cod || '—', nome: (i.nome || '').toUpperCase(), un: (i.un || 'un').toUpperCase(), qtd: Number(i.qtd).toFixed(1), preco: M(i.preco), desc: M(0), total: M(i.qtd * i.preco) };
-        }),
         pQtd: String(tt.qtd), pSub: M(tt.sub), pDesc: M(tt.d), pFrete: M(0),
         pDescPct: (tt.sub ? (tt.d / tt.sub * 100).toFixed(2).replace('.', ',') : '0,00') + ' %',
         pTotal: M(tt.total), pObs: pn.obs || '', pValidade: '30 dias', pFormaPgto: '—'

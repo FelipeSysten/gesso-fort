@@ -44,14 +44,24 @@ module.exports = async (req, res) => {
         }
         const clienteId = b.clienteId ? parseInt(b.clienteId, 10) : null;
         const itensJson = JSON.stringify(b.itens);
+        // Campos opcionais, enviados so pela importacao de CSV (listagens do
+        // sistema anterior): numero, emissao, validade e situacao de origem.
+        // Sem eles vale o comportamento de sempre — situacao 'Pendente',
+        // validade vazia, data de agora e numero igual ao id.
+        const sit = ['Pendente', 'Importado', 'Cancelado'].indexOf(b.sit) >= 0 ? b.sit : 'Pendente';
+        const validade = typeof b.validade === 'string' ? b.validade.trim().slice(0, 40) : '';
+        const emissaoMs = typeof b.emissao === 'string' && b.emissao ? Date.parse(b.emissao) : NaN;
+        const emissao = Number.isNaN(emissaoMs) ? null : new Date(emissaoMs).toISOString();
+        const numeroOrigem = typeof b.numero === 'string' ? b.numero.trim().slice(0, 20) : '';
         const inserted = await sql`
-          INSERT INTO notas (tipo, cliente_id, itens, desconto, obs, sit, validade, escopo)
+          INSERT INTO notas (tipo, cliente_id, itens, desconto, obs, sit, validade, escopo, created_at)
           VALUES (${b.tipo}, (SELECT id FROM clientes WHERE id = ${Number.isNaN(clienteId) ? null : clienteId}::int AND escopo = ${escopo}),
-                  ${itensJson}::jsonb, ${Number(b.desc) || 0}, ${b.obs || ''}, 'Pendente', '', ${escopo})
+                  ${itensJson}::jsonb, ${Number(b.desc) || 0}, ${b.obs || ''}, ${sit}, ${validade}, ${escopo},
+                  COALESCE(${emissao}::timestamptz, now()))
           RETURNING id
         `;
         const insertedId = inserted[0].id;
-        const numero = String(insertedId).padStart(6, '0');
+        const numero = numeroOrigem || String(insertedId).padStart(6, '0');
         const rows = await sql`UPDATE notas SET numero = ${numero} WHERE id = ${insertedId} AND escopo = ${escopo} RETURNING *`;
         return res.status(201).json(toJson(rows[0]));
       }
