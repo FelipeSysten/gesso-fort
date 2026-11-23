@@ -19,9 +19,24 @@ function toJson(r) {
     obs: r.obs,
     sit: r.sit,
     validade: r.validade,
+    formaPgto: r.forma_pgto || '',
     data: formatDataBR(r.created_at)
   };
 }
+
+// A coluna forma_pgto chegou depois (db/migration-pagamento.sql). Enquanto ela
+// nao existir no banco, grava o documento sem a forma de pagamento em vez de
+// derrubar a emissao de orcamentos e pedidos com erro 500.
+async function comFormaPgto(run) {
+  try {
+    return await run(true);
+  } catch (err) {
+    if (err && err.code === '42703' && /forma_pgto/.test(err.message || '')) return run(false);
+    throw err;
+  }
+}
+
+const texto = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : null);
 
 module.exports = async (req, res) => {
   try {
@@ -43,25 +58,32 @@ module.exports = async (req, res) => {
           return res.status(400).json({ error: 'tipo e itens sao obrigatorios' });
         }
         const clienteId = b.clienteId ? parseInt(b.clienteId, 10) : null;
-        const itensJson = JSON.stringify(b.itens);
-        // Campos opcionais, enviados so pela importacao de CSV (listagens do
-        // sistema anterior): numero, emissao, validade e situacao de origem.
-        // Sem eles vale o comportamento de sempre — situacao 'Pendente',
-        // validade vazia, data de agora e numero igual ao id.
+        // Campos opcionais: validade/entrega e forma de pagamento vem da tela de
+        // novo documento; numero, emissao e situacao de origem so da importacao
+        // de CSV (listagens do sistema anterior). Sem eles vale o comportamento
+        // de sempre — 'Pendente', data de agora e numero igual ao id.
         const sit = ['Pendente', 'Importado', 'Cancelado'].indexOf(b.sit) >= 0 ? b.sit : 'Pendente';
-        const validade = typeof b.validade === 'string' ? b.validade.trim().slice(0, 40) : '';
         const emissaoMs = typeof b.emissao === 'string' && b.emissao ? Date.parse(b.emissao) : NaN;
-        const emissao = Number.isNaN(emissaoMs) ? null : new Date(emissaoMs).toISOString();
-        const numeroOrigem = typeof b.numero === 'string' ? b.numero.trim().slice(0, 20) : '';
-        const inserted = await sql`
-          INSERT INTO notas (tipo, cliente_id, itens, desconto, obs, sit, validade, escopo, created_at)
-          VALUES (${b.tipo}, (SELECT id FROM clientes WHERE id = ${Number.isNaN(clienteId) ? null : clienteId}::int AND escopo = ${escopo}),
-                  ${itensJson}::jsonb, ${Number(b.desc) || 0}, ${b.obs || ''}, ${sit}, ${validade}, ${escopo},
-                  COALESCE(${emissao}::timestamptz, now()))
-          RETURNING id
-        `;
+        const params = [
+          b.tipo,
+          Number.isNaN(clienteId) ? null : clienteId,
+          JSON.stringify(b.itens),
+          Number(b.desc) || 0,
+          b.obs || '',
+          sit,
+          texto(b.validade, 40) || '',
+          escopo,
+          Number.isNaN(emissaoMs) ? null : new Date(emissaoMs).toISOString()
+        ];
+        const formaPgto = texto(b.formaPgto, 30) || '';
+        const inserted = await comFormaPgto((pg) => sql(
+          'INSERT INTO notas (tipo, cliente_id, itens, desconto, obs, sit, validade, escopo, created_at' + (pg ? ', forma_pgto' : '') + ')' +
+          ' VALUES ($1, (SELECT id FROM clientes WHERE id = $2::int AND escopo = $8), $3::jsonb, $4, $5, $6, $7, $8,' +
+          ' COALESCE($9::timestamptz, now())' + (pg ? ', $10' : '') + ') RETURNING id',
+          pg ? [...params, formaPgto] : params
+        ));
         const insertedId = inserted[0].id;
-        const numero = numeroOrigem || String(insertedId).padStart(6, '0');
+        const numero = texto(b.numero, 20) || String(insertedId).padStart(6, '0');
         const rows = await sql`UPDATE notas SET numero = ${numero} WHERE id = ${insertedId} AND escopo = ${escopo} RETURNING *`;
         return res.status(201).json(toJson(rows[0]));
       }
@@ -72,24 +94,32 @@ module.exports = async (req, res) => {
 
     if (req.method === 'PATCH') {
       const b = req.body || {};
-      // clienteId so e alterado quando enviado (edicao completa); em um PATCH so de
-      // status (ex: cancelar) o campo vem ausente e o cliente atual e preservado.
+      // Cada campo so e alterado quando enviado (edicao completa); em um PATCH so
+      // de status (ex: cancelar) os demais vem ausentes e ficam como estao.
       const clienteIdParsed = b.clienteId ? parseInt(b.clienteId, 10) : null;
       const novoClienteId = Object.prototype.hasOwnProperty.call(b, 'clienteId')
         ? (Number.isNaN(clienteIdParsed) ? null : clienteIdParsed)
         : null;
-      const itensJson = Array.isArray(b.itens) ? JSON.stringify(b.itens) : null;
-      const rows = await sql`
-        UPDATE notas SET
-          sit = COALESCE(${b.sit ?? null}, sit),
-          tipo = COALESCE(${b.tipo ?? null}, tipo),
-          cliente_id = COALESCE((SELECT id FROM clientes WHERE id = ${novoClienteId}::int AND escopo = ${escopo}), cliente_id),
-          obs = COALESCE(${b.obs ?? null}, obs),
-          desconto = COALESCE(${b.desc ?? null}, desconto),
-          itens = COALESCE(${itensJson}::jsonb, itens)
-        WHERE id = ${id} AND escopo = ${escopo}
-        RETURNING *
-      `;
+      const params = [
+        b.sit ?? null,
+        b.tipo ?? null,
+        novoClienteId,
+        b.obs ?? null,
+        b.desc ?? null,
+        Array.isArray(b.itens) ? JSON.stringify(b.itens) : null,
+        texto(b.validade, 40),
+        id,
+        escopo
+      ];
+      const formaPgto = texto(b.formaPgto, 30);
+      const rows = await comFormaPgto((pg) => sql(
+        'UPDATE notas SET sit = COALESCE($1, sit), tipo = COALESCE($2, tipo),' +
+        ' cliente_id = COALESCE((SELECT id FROM clientes WHERE id = $3::int AND escopo = $9), cliente_id),' +
+        ' obs = COALESCE($4, obs), desconto = COALESCE($5::numeric, desconto), itens = COALESCE($6::jsonb, itens),' +
+        ' validade = COALESCE($7, validade)' + (pg ? ', forma_pgto = COALESCE($10, forma_pgto)' : '') +
+        ' WHERE id = $8 AND escopo = $9 RETURNING *',
+        pg ? [...params, formaPgto] : params
+      ));
       if (!rows.length) return res.status(404).json({ error: 'documento nao encontrado' });
       return res.status(200).json(toJson(rows[0]));
     }

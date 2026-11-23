@@ -5,3 +5,6 @@ uploads/
 *.bak
 .env
 .env.local
+
+# carga de clientes com dados pessoais (CPF/CNPJ, telefones) — roda-se no Neon, nao vai pro git
+db/seed-*.sql

@@ -2,3 +2,6 @@ uploads/
 .thumbnail
 assets/*.bak
 *.md
+
+# scripts SQL (schema, migracoes e cargas) nao fazem parte do site publicado
+db/

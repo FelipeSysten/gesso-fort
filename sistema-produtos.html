@@ -404,6 +404,22 @@ input:focus,select:focus,textarea:focus{outline:2px solid #C79A3B;outline-offset
             </div>
 
             <div style="background:#fff;border:1px solid #e2ded6;border-radius:14px;box-shadow:0 4px 24px rgba(0,0,0,.05);padding:22px">
+              <h3 style="margin:0 0 12px;font-family:'Nunito',sans-serif;font-weight:800;font-size:15px">Pagamento e entrega</h3>
+              <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:13px">
+                <div>
+                  <label style="display:block;font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:#7a7a7a;margin-bottom:6px">Forma de pagamento</label>
+                  <select value="{{ novaPgto }}" onChange="{{ onNovaPgto }}" style="width:100%;padding:11px 13px;font-size:14.5px;border:1px solid #e2ded6;border-radius:10px;background:#fff">
+                    <sc-for list="{{ pgtoOpts }}" as="o" hint-placeholder-count="4"><option value="{{ o }}">{{ o }}</option></sc-for>
+                  </select>
+                </div>
+                <div>
+                  <label style="display:block;font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:#7a7a7a;margin-bottom:6px">{{ novaEntregaLabel }}</label>
+                  <input type="date" value="{{ novaEntrega }}" onChange="{{ onNovaEntrega }}" style="width:100%;padding:10px 13px;font-size:14.5px;border:1px solid #e2ded6;border-radius:10px;background:#fff" />
+                </div>
+              </div>
+            </div>
+
+            <div style="background:#fff;border:1px solid #e2ded6;border-radius:14px;box-shadow:0 4px 24px rgba(0,0,0,.05);padding:22px">
               <h3 style="margin:0 0 12px;font-family:'Nunito',sans-serif;font-weight:800;font-size:15px">Observações</h3>
               <textarea value="{{ novaObs }}" onChange="{{ onNovaObs }}" rows="3" placeholder="Prazo de entrega, condições de pagamento, retirada…" style="width:100%;padding:12px 14px;font-size:14.5px;border:1px solid #e2ded6;border-radius:10px;resize:vertical;line-height:1.5"></textarea>
             </div>
@@ -718,86 +734,102 @@ input:focus,select:focus,textarea:focus{outline:2px solid #C79A3B;outline-offset
     <button onClick="{{ doPrint }}" style="margin-left:auto;padding:10px 20px;border:none;border-radius:999px;background:linear-gradient(160deg,#E0B75C,#B8862B);color:#1a1206;font-weight:700;font-size:13.5px;cursor:pointer">Imprimir / PDF</button>
   </div>
 
-  <!-- Cada .gf-folha e uma meia folha A4 (210 x 148,5 mm). As alturas em mm
-       daqui sao fixas de proposito: e por elas que renderVals (const FOLHA)
-       calcula quantos itens cabem por folha. Mudou uma altura aqui, ajuste la. -->
+  <!-- Cada .gf-folha e uma meia folha A4 (210 x 148,5 mm; 148 mm na impressao),
+       no modelo do pedido de venda do sistema anterior. As alturas em mm daqui
+       sao fixas de proposito: e por elas que renderVals (const FOLHA) calcula
+       quantos itens cabem por folha. Mudou uma altura aqui, ajuste la. -->
   <div id="gf-print" style="width:210mm;margin:22px auto 0">
     <sc-for list="{{ pFolhas }}" as="fo" hint-placeholder-count="1">
-    <div class="gf-folha" style="width:210mm;height:148.5mm;margin:0 0 22px;background:#fff;box-shadow:0 16px 48px rgba(0,0,0,.35);color:#16213e;font-size:8pt;line-height:1.25;overflow:hidden;display:flex;flex-direction:column">
-      <div style="flex:none;height:20mm;background:#0D0D0D;color:#fff;padding:4.5mm 6mm 1.5mm;display:grid;grid-template-columns:14mm 1fr 80mm;column-gap:4mm;align-items:center;overflow:hidden">
-        <img src="assets/gessofort-logo.png" alt="Gesso Fort" style="width:14mm;height:14mm;object-fit:contain" />
+    <div class="gf-folha" style="width:210mm;height:148.5mm;margin:0 0 22px;padding:5mm 7mm 6mm;background:#fff;box-shadow:0 16px 48px rgba(0,0,0,.35);color:#111;font-family:Arial,Helvetica,sans-serif;font-size:7.8pt;line-height:1.2;overflow:hidden;display:flex;flex-direction:column">
+      <div style="flex:none;height:21mm;padding-bottom:1.2mm;border-bottom:.5mm solid #111;display:grid;grid-template-columns:19mm 1fr 58mm;column-gap:4mm;align-items:center;overflow:hidden">
+        <div style="width:19mm;height:19mm;background:#2e2e2e;display:flex;align-items:center;justify-content:center">
+          <img src="assets/gessofort-logo.png" alt="Gesso Fort" style="width:17mm;height:17mm;object-fit:contain" />
+        </div>
         <div style="text-align:center;min-width:0">
-          <div style="font-family:'Nunito',sans-serif;font-weight:900;font-size:15pt;line-height:1.1;letter-spacing:-.01em;white-space:nowrap">{{ pTipo }}</div>
-          <div style="font-size:5.5pt;font-weight:700;line-height:1.35;margin-top:1mm">
-            NÃO É DOCUMENTO FISCAL - NÃO É VÁLIDO COMO RECIBO E COMO GARANTIA DE MERCADORIA<br />
-            NÃO COMPROVA PAGAMENTO - EXIJA A NOTA OU O CUPOM FISCAL
+          <div style="font-weight:700;font-size:17pt;line-height:1.15;white-space:nowrap">{{ pTipo }}</div>
+          <div style="font-size:6.2pt;line-height:1.3;margin-top:.8mm">
+            NÃO É DOCUMENTO FISCAL - NÃO É VÁLIDO COMO RECIBO E COMO<br />
+            GARANTIA DE MERCADORIA - NÃO COMPROVA PAGAMENTO<br />
+            EXIJA A NOTA OU O CUPOM FISCAL
           </div>
         </div>
-        <div style="text-align:right;font-size:7pt;line-height:3.3mm;white-space:nowrap;min-width:0">
-          <div style="font-weight:700;font-size:8.5pt">Nº {{ pNumero }} · Folha {{ fo.folha }}</div>
-          <div>{{ pData }} · 60.560.384/0001-29 · Tel: (73) 98832-2798</div>
-          <div>Rua Nina Barreto, nº 74, GALPAO - Nossa Senhora de Fátima</div>
-          <div style="font-weight:700">GESSO FORT ITABUNA</div>
+        <div style="text-align:right;font-size:8pt;line-height:3.5mm;white-space:nowrap;min-width:0">
+          <div style="font-weight:700;font-size:8.5pt">Nº {{ pNumero }}{{ fo.folhaTxt }}</div>
+          <div>{{ pData }}</div>
+          <div>60.560.384/0001-29</div>
+          <div>Tel: (73)98832-2798</div>
+          <div>GESSO FORT ITABUNA</div>
         </div>
       </div>
 
-      <div style="flex:1;min-height:0;padding:0 6mm 6mm;display:flex;flex-direction:column;overflow:hidden">
-        <div style="flex:none;height:13.5mm;padding-top:1.7mm;display:grid;grid-template-columns:1.3fr 1fr .9fr;grid-auto-rows:3.6mm;column-gap:4mm;line-height:3.6mm;white-space:nowrap;overflow:hidden">
-          <div style="grid-column:1/3;overflow:hidden;text-overflow:ellipsis"><span style="font-family:'Nunito',sans-serif;font-weight:800;font-size:8.5pt">Cliente:</span> {{ pCliNome }}</div>
-          <div style="overflow:hidden;text-overflow:ellipsis">CNPJ/CPF: {{ pCliDoc }}</div>
-          <div style="overflow:hidden;text-overflow:ellipsis">Rua: {{ pCliRua }} &nbsp; Nº: {{ pCliNum }}</div>
-          <div style="overflow:hidden;text-overflow:ellipsis">Bairro: {{ pCliBairro }}</div>
-          <div style="overflow:hidden;text-overflow:ellipsis">Tel: {{ pCliTel }}</div>
-          <div style="overflow:hidden;text-overflow:ellipsis">Município: {{ pCliMun }}</div>
-          <div style="overflow:hidden;text-overflow:ellipsis">CEP: {{ pCliCep }}</div>
-          <div style="font-weight:700;overflow:hidden;text-overflow:ellipsis">Vendedor: {{ pVendedor }}</div>
-        </div>
-
-        <div style="flex:none;height:5mm;line-height:4.3mm;border-top:.4mm solid #16213e;border-bottom:.25mm solid #16213e;white-space:nowrap;display:grid;grid-template-columns:14mm 1fr 10mm 13mm 21mm 19mm 23mm">
-          <div style="font-family:'Nunito',sans-serif;font-weight:800;font-size:8.5pt;padding:0 1.5mm;overflow:hidden">Código</div>
-          <div style="font-family:'Nunito',sans-serif;font-weight:800;font-size:8.5pt;padding:0 1.5mm;overflow:hidden">Descrição</div>
-          <div style="font-family:'Nunito',sans-serif;font-weight:800;font-size:8.5pt;padding:0 1.5mm;overflow:hidden;text-align:center">Un</div>
-          <div style="font-family:'Nunito',sans-serif;font-weight:800;font-size:8.5pt;padding:0 1.5mm;overflow:hidden;text-align:right">Qtd</div>
-          <div style="font-family:'Nunito',sans-serif;font-weight:800;font-size:8.5pt;padding:0 1.5mm;overflow:hidden;text-align:right">Preço</div>
-          <div style="font-family:'Nunito',sans-serif;font-weight:800;font-size:8.5pt;padding:0 1.5mm;overflow:hidden;text-align:right">Desconto</div>
-          <div style="font-family:'Nunito',sans-serif;font-weight:800;font-size:8.5pt;padding:0 1.5mm;overflow:hidden;text-align:right">Total</div>
-        </div>
-        <sc-for list="{{ fo.itens }}" as="it" hint-placeholder-count="3">
-          <div style="flex:none;height:4mm;line-height:4mm;white-space:nowrap;display:grid;grid-template-columns:14mm 1fr 10mm 13mm 21mm 19mm 23mm">
-            <div style="padding:0 1.5mm;overflow:hidden;text-overflow:ellipsis">{{ it.cod }}</div>
-            <div style="padding:0 1.5mm;overflow:hidden;text-overflow:ellipsis">{{ it.nome }}</div>
-            <div style="padding:0 1.5mm;overflow:hidden;text-overflow:ellipsis;text-align:center">{{ it.un }}</div>
-            <div style="padding:0 1.5mm;overflow:hidden;text-overflow:ellipsis;text-align:right">{{ it.qtd }}</div>
-            <div style="padding:0 1.5mm;overflow:hidden;text-overflow:ellipsis;text-align:right">{{ it.preco }}</div>
-            <div style="padding:0 1.5mm;overflow:hidden;text-overflow:ellipsis;text-align:right">{{ it.desc }}</div>
-            <div style="padding:0 1.5mm;overflow:hidden;text-overflow:ellipsis;text-align:right">{{ it.total }}</div>
-          </div>
-        </sc-for>
-
-        <sc-if value="{{ fo.isCont }}" hint-placeholder-val="{{ false }}">
-          <div style="flex:none;height:5mm;line-height:4.6mm;border-top:.25mm solid #16213e;text-align:right;font-size:7pt;font-weight:700;white-space:nowrap;overflow:hidden">Continua na folha {{ fo.proxima }} →</div>
-        </sc-if>
-
-        <sc-if value="{{ fo.isLast }}" hint-placeholder-val="{{ true }}">
-          <div style="flex:none;height:5.5mm;line-height:4.8mm;border-top:.25mm solid #16213e;border-bottom:.4mm solid #16213e;display:grid;grid-template-columns:1fr auto auto auto;column-gap:6mm;white-space:nowrap;overflow:hidden">
-            <div style="padding-left:1.5mm">Total Frete: {{ pFrete }}</div>
-            <div style="min-width:26mm;text-align:right">{{ pSub }}</div>
-            <div style="min-width:20mm;text-align:right">{{ pDesc }}</div>
-            <div style="min-width:26mm;text-align:right;font-weight:700;padding-right:1.5mm">{{ pTotal }}</div>
-          </div>
-          <div style="flex:none;height:5mm;line-height:5mm;display:flex;gap:12mm;white-space:nowrap;overflow:hidden;padding:0 1.5mm">
-            <div>Forma Pgto: {{ pFormaPgto }}</div>
-            <div>Validade: {{ pValidade }}</div>
-          </div>
-          <div style="{{ pObsStyle }}"><span style="font-family:'Nunito',sans-serif;font-weight:800;font-size:8.5pt">Observações:</span> {{ pObs }}</div>
-          <div style="flex:none;height:12mm;margin-top:auto;display:flex;justify-content:center;align-items:flex-end">
-            <div style="width:90mm;text-align:center;border-top:.25mm solid #16213e;padding-top:.7mm;line-height:3.2mm;white-space:nowrap">
-              <div style="font-size:7.5pt;overflow:hidden;text-overflow:ellipsis">{{ pCliNome }}</div>
-              <div style="font-size:6pt;letter-spacing:.14em;text-transform:uppercase;color:#5a6280">Assinatura do cliente</div>
-            </div>
-          </div>
-        </sc-if>
+      <div style="flex:none;height:17mm;padding-top:1mm;display:grid;grid-template-columns:1.35fr .75fr 1fr;grid-auto-rows:3.2mm;column-gap:4mm;line-height:3.2mm;white-space:nowrap;overflow:hidden">
+        <div style="font-weight:700;font-size:9pt">Cliente</div>
+        <div></div>
+        <div style="overflow:hidden;text-overflow:ellipsis">CNPJ/CPF: {{ pCliDoc }}</div>
+        <div style="font-size:8.5pt;overflow:hidden;text-overflow:ellipsis">{{ pCliNome }}</div>
+        <div style="overflow:hidden;text-overflow:ellipsis">Nº: {{ pCliNum }}</div>
+        <div style="overflow:hidden;text-overflow:ellipsis">Bairro: {{ pCliBairro }}</div>
+        <div style="overflow:hidden;text-overflow:ellipsis">Rua: {{ pCliRua }}</div>
+        <div></div>
+        <div style="overflow:hidden;text-overflow:ellipsis">Tel: {{ pCliTel }}</div>
+        <div style="overflow:hidden;text-overflow:ellipsis">Complemento: {{ pCliCompl }}</div>
+        <div></div>
+        <div></div>
+        <div style="overflow:hidden;text-overflow:ellipsis">Município: {{ pCliMun }}</div>
+        <div style="overflow:hidden;text-overflow:ellipsis">CEP: {{ pCliCep }}</div>
+        <div style="font-weight:700;overflow:hidden;text-overflow:ellipsis">Vendedor: {{ pVendedor }}</div>
       </div>
+
+      <div style="flex:none;height:5mm;line-height:4.2mm;border-top:.5mm solid #111;border-bottom:.25mm solid #111;font-weight:700;font-size:8pt;white-space:nowrap;display:grid;grid-template-columns:13mm 1fr 10mm 12mm 20mm 22mm 22mm">
+        <div style="padding:0 1mm;overflow:hidden">Código</div>
+        <div style="padding:0 1mm;overflow:hidden">Descrição</div>
+        <div style="padding:0 1mm;overflow:hidden;text-align:center">Un</div>
+        <div style="padding:0 1mm;overflow:hidden;text-align:right">Qtd</div>
+        <div style="padding:0 1mm;overflow:hidden;text-align:right">R$ Preço</div>
+        <div style="padding:0 1mm;overflow:hidden;text-align:right">R$ Desconto</div>
+        <div style="padding:0 1mm;overflow:hidden;text-align:right">R$ Total</div>
+      </div>
+      <sc-for list="{{ fo.itens }}" as="it" hint-placeholder-count="3">
+        <div class="gf-item" style="flex:none;height:4mm;line-height:3.8mm;border-bottom:.2mm dashed #888;white-space:nowrap;display:grid;grid-template-columns:13mm 1fr 10mm 12mm 20mm 22mm 22mm">
+          <div style="padding:0 1mm;overflow:hidden;text-overflow:ellipsis">{{ it.cod }}</div>
+          <div style="padding:0 1mm;overflow:hidden;text-overflow:ellipsis">{{ it.nome }}</div>
+          <div style="padding:0 1mm;overflow:hidden;text-overflow:ellipsis;text-align:center">{{ it.un }}</div>
+          <div style="padding:0 1mm;overflow:hidden;text-overflow:ellipsis;text-align:right">{{ it.qtd }}</div>
+          <div style="padding:0 1mm;overflow:hidden;text-overflow:ellipsis;text-align:right">{{ it.preco }}</div>
+          <div style="padding:0 1mm;overflow:hidden;text-overflow:ellipsis;text-align:right">{{ it.desc }}</div>
+          <div style="padding:0 1mm;overflow:hidden;text-overflow:ellipsis;text-align:right">{{ it.total }}</div>
+        </div>
+      </sc-for>
+
+      <sc-if value="{{ fo.isCont }}" hint-placeholder-val="{{ false }}">
+        <div style="flex:none;height:5mm;line-height:4.6mm;border-top:.5mm solid #111;text-align:right;font-weight:700;white-space:nowrap;overflow:hidden">Continua na folha {{ fo.proxima }} →</div>
+      </sc-if>
+
+      <sc-if value="{{ fo.isLast }}" hint-placeholder-val="{{ true }}">
+        <div style="flex:none;height:6mm;line-height:5.5mm;border-top:.5mm solid #111;font-size:8pt;white-space:nowrap;overflow:hidden;display:grid;grid-template-columns:13mm 1fr 10mm 12mm 20mm 22mm 22mm">
+          <div style="grid-column:1/3;display:flex;justify-content:space-between;padding:0 4mm 0 1mm;overflow:hidden;text-overflow:ellipsis">
+            <span><b>Frete:</b> {{ pFrete }}</span>
+            <span>{{ pEntregaLabel }}: {{ pEntrega }}</span>
+          </div>
+          <div></div>
+          <div style="padding:0 1mm;text-align:right;font-weight:700;overflow:hidden;text-overflow:ellipsis">{{ pTotQtd }}</div>
+          <div style="padding:0 1mm;text-align:right;font-weight:700;overflow:hidden;text-overflow:ellipsis">{{ pSub }}</div>
+          <div style="padding:0 1mm;text-align:right;font-weight:700;overflow:hidden;text-overflow:ellipsis">{{ pDesc }}</div>
+          <div style="padding:0 1mm;text-align:right;font-weight:700;overflow:hidden;text-overflow:ellipsis">{{ pTotal }}</div>
+        </div>
+        <div style="flex:none;height:4mm;line-height:4mm;font-weight:700;white-space:nowrap;overflow:hidden;padding:0 1mm">Transportador: <span style="font-weight:400">{{ pTransp }}</span></div>
+        <div style="flex:none;height:3.8mm;line-height:3.8mm;font-weight:700;padding:0 1mm">Parcelas</div>
+        <div style="flex:none;height:3.6mm;line-height:3.4mm;font-weight:700;border-bottom:.2mm solid #888;white-space:nowrap;display:grid;grid-template-columns:repeat(4,1fr);text-align:center">
+          <div>Ordem</div><div>Vencimento</div><div>Valor</div><div>Espécie</div>
+        </div>
+        <div style="flex:none;height:3.6mm;line-height:3.4mm;border-bottom:.2mm dashed #888;white-space:nowrap;overflow:hidden;display:grid;grid-template-columns:repeat(4,1fr);text-align:center">
+          <div>1</div><div>{{ pParcVenc }}</div><div>{{ pParcValor }}</div><div style="overflow:hidden;text-overflow:ellipsis">{{ pEspecie }}</div>
+        </div>
+        <div style="{{ pObsStyle }}"><b>Observações:</b> {{ pObs }}</div>
+        <div style="flex:none;height:11mm;margin-top:auto;display:flex;justify-content:center;align-items:flex-end">
+          <div style="width:95mm;text-align:center;border-top:.25mm solid #111;padding-top:.8mm;font-weight:700;font-size:8.5pt;line-height:3.6mm;white-space:nowrap">Assinatura do Cliente</div>
+        </div>
+      </sc-if>
     </div>
     </sc-for>
   </div>
@@ -813,6 +845,16 @@ input:focus,select:focus,textarea:focus{outline:2px solid #C79A3B;outline-offset
 // painel nunca se misturam com os de /sistema. Aqui não existe catálogo de
 // serviços, ordem de serviço nem solicitações do site — só venda de produtos.
 const ESCOPO = 'produtos';
+
+// Documento novo: entrega/validade padrão = hoje + 3 dias (o mesmo prazo que o
+// sistema anterior usava), no formato do <input type="date">.
+function entregaPadrao() {
+  const d = new Date();
+  d.setDate(d.getDate() + 3);
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+// Formas de pagamento (campo "Espécie" do quadro "Parcelas" na impressão).
+const FORMAS_PGTO = ['Dinheiro', 'PIX', 'Cartão de débito', 'Cartão de crédito', 'Boleto', 'Transferência', 'A prazo'];
 
 const SEED_DATA = {
     fornecedores: [],
@@ -845,6 +887,7 @@ class Component extends DCLogic {
     colsSel: '9 Coluna(s)', filtro: 'Todos', sel: null, optionsOpen: false,
     modal: null, form: {}, editId: null,
     novaTipo: 'Orçamento', novaCliente: '', clienteTexto: '', novaObs: '', novaDesc: 0, itens: [], addSel: '', addTexto: '', editingNotaId: null,
+    novaPgto: 'Dinheiro', novaEntrega: entregaPadrao(),
     printId: null, seq: 1,
     materiais: [],
     clientes: [],
@@ -1046,6 +1089,9 @@ class Component extends DCLogic {
     this.loadCadastros();
   }
 
+  // datas: '2026-11-17' (input date) <-> '17/11/2026' (gravado no documento)
+  isoParaBR(v) { const m = String(v || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[3] + '/' + m[2] + '/' + m[1] : String(v || ''); }
+  brParaISO(v) { const m = String(v || '').match(/^(\d{2})\/(\d{2})\/(\d{4})/); return m ? m[3] + '-' + m[2] + '-' + m[1] : ''; }
   money(n) { return 'R$ ' + (Number(n) || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
   clienteLabel(c) { return !c ? '' : c.nome + (c.doc && c.doc !== '—' ? ' — ' + c.doc : ''); }
   getCatalogoOpts() {
@@ -1188,7 +1234,15 @@ class Component extends DCLogic {
       { key: 'cel', aliases: ['CELULAR', 'CEL'] },
       { key: 'municipio', aliases: ['MUNICIPIO', 'CIDADE'], prev: 'Município' },
       { key: 'uf', aliases: ['UF', 'ESTADO'], def: 'BA' },
-      { key: 'end', aliases: ['ENDERECO', 'ENDERECO DA OBRA', 'ENDERECO COMPLETO'] }
+      { key: 'end', aliases: ['ENDERECO', 'ENDERECO DA OBRA', 'ENDERECO COMPLETO', 'COMPLEMENTO'] },
+      { key: 'contato', aliases: ['CONTATO'] },
+      { key: 'ativo', aliases: ['ATIVO', 'SITUACAO'], def: 'Sim' },
+      { key: 'dtCompra', aliases: ['ULT. COMPRA', 'ULT COMPRA', 'ULTIMA COMPRA', 'DT. COMPRA', 'DATA ULTIMA COMPRA', 'DATA DA ULTIMA COMPRA'], def: '—', data: 1 },
+      { key: 'nasc', aliases: ['DT. NASCIMENTO', 'DT NASCIMENTO', 'NASCIMENTO', 'DATA NASCIMENTO', 'DATA DE NASCIMENTO'], def: '—', data: 1 },
+      { key: 'rua', aliases: ['RUA', 'LOGRADOURO'] },
+      { key: 'num', aliases: ['NUMERO', 'Nº', 'NUM'] },
+      { key: 'bairro', aliases: ['BAIRRO'] },
+      { key: 'cep', aliases: ['CEP'] }
     ],
     documentos: [
       { key: 'numero', aliases: ['NUMERO', 'Nº', 'N', 'NO', 'NUM', 'ORCAMENTO', 'PEDIDO', 'NUMERO ORCAMENTO', 'NUMERO DO ORCAMENTO', 'NUMERO PEDIDO', 'NUMERO DO PEDIDO'] },
@@ -1203,7 +1257,8 @@ class Component extends DCLogic {
       { key: 'desc', aliases: ['DESCONTO', 'DESCONTO (R$)', 'DESC'] },
       { key: 'obs', aliases: ['OBSERVACAO', 'OBSERVACOES', 'OBS'] },
       { key: 'validade', aliases: ['VALIDADE', 'ENTREGA', 'DATA ENTREGA', 'DATA DE ENTREGA', 'PREVISAO'] },
-      { key: 'sit', aliases: ['SITUACAO', 'STATUS'] }
+      { key: 'sit', aliases: ['SITUACAO', 'STATUS'] },
+      { key: 'pgto', aliases: ['FORMA DE PAGAMENTO', 'FORMA PGTO', 'FORMA PAGAMENTO', 'ESPECIE', 'PAGAMENTO'] }
     ]
   };
 
@@ -1230,7 +1285,7 @@ class Component extends DCLogic {
   importInfo(page) {
     if (page === 'clientes') return {
       kind: 'clientes', schema: this.importSchemas.clientes, api: '/api/clientes', state: 'clientes',
-      fixos: { contato: '', ativo: 'Sim', dtCompra: '—', nasc: '—', rua: '', num: '', bairro: '', cep: '' },
+      fixos: {},
       titulo: 'Importar clientes de produtos', unidade: 'cliente(s)',
       ajuda: 'Colunas reconhecidas: Nome, Fantasia, CPF/CNPJ, Telefone, Celular, Município, UF, Endereço.'
     };
@@ -1364,11 +1419,11 @@ class Component extends DCLogic {
         let g = porChave[chave];
         if (g === undefined) {
           if (numero && vistos.has(chave)) { porChave[chave] = null; dups++; return; }
-          g = porChave[chave] = { numero, cliente: '', doc: '', emissao: '', validade: '', sit: '', obs: '', desc: 0, itens: [] };
+          g = porChave[chave] = { numero, cliente: '', doc: '', emissao: '', validade: '', sit: '', obs: '', pgto: '', desc: 0, itens: [] };
           out.push(g);
         }
         if (g === null) return;
-        ['cliente', 'doc', 'emissao', 'validade', 'sit', 'obs'].forEach(k => { if (!g[k]) g[k] = col(cols, k); });
+        ['cliente', 'doc', 'emissao', 'validade', 'sit', 'obs', 'pgto'].forEach(k => { if (!g[k]) g[k] = col(cols, k); });
         g.desc += this.parseNumBR(col(cols, 'desc'));
         g.itens.push({ nome: nomeItem || (info.tipo + (numero ? ' nº ' + numero : '') + ' — valor total importado'), un: col(cols, 'un') || 'un', qtd, preco });
       });
@@ -1414,7 +1469,7 @@ class Component extends DCLogic {
     rows.forEach(cols => {
       if (!col(cols, 'nome')) { skipped++; return; }
       const r = { ...info.fixos };
-      info.schema.forEach(f => { const v = col(cols, f.key); r[f.key] = f.num ? this.parseNumBR(v) : (v || f.def || ''); });
+      info.schema.forEach(f => { const v = col(cols, f.key); r[f.key] = f.num ? this.parseNumBR(v) : ((f.data ? this.isoParaBR(v) : v) || f.def || ''); });
       if (novo(chaveDe(r))) out.push(r);
     });
     return { rows: out, skipped, dups };
@@ -1446,11 +1501,11 @@ class Component extends DCLogic {
         clientes.unshift(cli);
         novosCli.unshift(cli);
       }
-      const payload = { tipo, clienteId: cli ? cli.id : '', obs: g.obs, desc: g.desc || 0, itens: g.itens, numero: g.numero, emissao: this.dataBRparaISO(g.emissao), validade: g.validade, sit: g.sit };
+      const payload = { tipo, clienteId: cli ? cli.id : '', obs: g.obs, desc: g.desc || 0, itens: g.itens, numero: g.numero, emissao: this.dataBRparaISO(g.emissao), validade: g.validade, sit: g.sit, formaPgto: g.pgto };
       try { notas.unshift(await this.api('/api/notas', { method: 'POST', body: JSON.stringify(payload) })); }
       catch (e) {
         falhas++;
-        notas.unshift({ id: 'n' + rnd(), numero: g.numero || String(seq++).padStart(6, '0'), tipo, cliente: payload.clienteId, obs: g.obs, desc: payload.desc, sit: g.sit, validade: g.validade,
+        notas.unshift({ id: 'n' + rnd(), numero: g.numero || String(seq++).padStart(6, '0'), tipo, cliente: payload.clienteId, obs: g.obs, desc: payload.desc, sit: g.sit, validade: g.validade, formaPgto: g.pgto,
           data: g.emissao || (new Date().toLocaleDateString('pt-BR') + ' ' + new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })), itens: g.itens });
       }
     }
@@ -1538,6 +1593,7 @@ class Component extends DCLogic {
   editarNota = (nota) => {
     this.setState({
       novaTipo: nota.tipo, novaCliente: nota.cliente || '', clienteTexto: this.clienteLabel(this.state.clientes.find(c => c.id === nota.cliente)), novaObs: nota.obs || '', novaDesc: nota.desc || 0,
+      novaPgto: nota.formaPgto || 'Dinheiro', novaEntrega: this.brParaISO(nota.validade),
       itens: nota.itens.map((i, idx) => ({ key: 'e' + idx + '_' + Date.now(), nome: i.nome, un: i.un, cat: '', qtd: i.qtd, preco: i.preco })),
       editingNotaId: nota.id
     });
@@ -1571,32 +1627,32 @@ class Component extends DCLogic {
   salvarNota = async () => {
     const s = this.state; if (!s.itens.length) return;
     const itens = s.itens.map(i => ({ nome: i.nome, un: i.un, qtd: Number(i.qtd) || 0, preco: Number(i.preco) || 0 }));
-    const payload = { tipo: s.novaTipo, clienteId: s.novaCliente, obs: s.novaObs, desc: Number(s.novaDesc) || 0, itens };
+    const payload = { tipo: s.novaTipo, clienteId: s.novaCliente, obs: s.novaObs, desc: Number(s.novaDesc) || 0, itens, validade: this.isoParaBR(s.novaEntrega), formaPgto: s.novaPgto };
 
     if (s.editingNotaId) {
       const editId = s.editingNotaId;
       try {
         const nota = await this.api('/api/notas?id=' + editId, { method: 'PATCH', body: JSON.stringify(payload) });
-        this.setState(st => ({ notas: st.notas.map(n => n.id === editId ? nota : n), itens: [], novaObs: '', novaDesc: 0, novaCliente: '', clienteTexto: '', editingNotaId: null, printId: nota.id }));
+        this.setState(st => ({ notas: st.notas.map(n => n.id === editId ? nota : n), itens: [], novaObs: '', novaDesc: 0, novaCliente: '', clienteTexto: '', novaPgto: 'Dinheiro', novaEntrega: entregaPadrao(), editingNotaId: null, printId: nota.id }));
         return;
       } catch (e) {}
       this.setState(st => ({
-        notas: st.notas.map(n => n.id === editId ? { ...n, tipo: payload.tipo, cliente: payload.clienteId, obs: payload.obs, desc: payload.desc, itens } : n),
-        itens: [], novaObs: '', novaDesc: 0, novaCliente: '', clienteTexto: '', editingNotaId: null
+        notas: st.notas.map(n => n.id === editId ? { ...n, tipo: payload.tipo, cliente: payload.clienteId, obs: payload.obs, desc: payload.desc, itens, validade: payload.validade, formaPgto: payload.formaPgto } : n),
+        itens: [], novaObs: '', novaDesc: 0, novaCliente: '', clienteTexto: '', novaPgto: 'Dinheiro', novaEntrega: entregaPadrao(), editingNotaId: null
       }));
       return;
     }
 
     try {
       const nota = await this.api('/api/notas', { method: 'POST', body: JSON.stringify(payload) });
-      this.setState(st => ({ notas: [nota, ...st.notas], itens: [], novaObs: '', novaDesc: 0, novaCliente: '', clienteTexto: '', printId: nota.id }));
+      this.setState(st => ({ notas: [nota, ...st.notas], itens: [], novaObs: '', novaDesc: 0, novaCliente: '', clienteTexto: '', novaPgto: 'Dinheiro', novaEntrega: entregaPadrao(), printId: nota.id }));
       return;
     } catch (e) {}
-    const nota = { id: 'n' + Date.now(), numero: String(s.seq).padStart(6, '0'), tipo: s.novaTipo, cliente: s.novaCliente, obs: s.novaObs, desc: Number(s.novaDesc) || 0, sit: 'Pendente', validade: '', data: new Date().toLocaleDateString('pt-BR') + ' ' + new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }), itens };
-    this.setState(st => ({ notas: [nota, ...st.notas], seq: st.seq + 1, itens: [], novaObs: '', novaDesc: 0, novaCliente: '', clienteTexto: '', printId: nota.id }));
+    const nota = { id: 'n' + Date.now(), numero: String(s.seq).padStart(6, '0'), tipo: s.novaTipo, cliente: s.novaCliente, obs: s.novaObs, desc: Number(s.novaDesc) || 0, sit: 'Pendente', validade: payload.validade, formaPgto: payload.formaPgto, data: new Date().toLocaleDateString('pt-BR') + ' ' + new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }), itens };
+    this.setState(st => ({ notas: [nota, ...st.notas], seq: st.seq + 1, itens: [], novaObs: '', novaDesc: 0, novaCliente: '', clienteTexto: '', novaPgto: 'Dinheiro', novaEntrega: entregaPadrao(), printId: nota.id }));
   };
 
-  novaDe(tipo) { return () => { this.setState({ novaTipo: tipo, itens: [], novaCliente: '', clienteTexto: '', novaObs: '', novaDesc: 0, editingNotaId: null }); this.open('nova'); }; }
+  novaDe(tipo) { return () => { this.setState({ novaTipo: tipo, itens: [], novaCliente: '', clienteTexto: '', novaObs: '', novaDesc: 0, editingNotaId: null, novaPgto: 'Dinheiro', novaEntrega: entregaPadrao() }); this.open('nova'); }; }
 
   renderVals() {
     const s = this.state, M = n => this.money(n), page = s.active;
@@ -2000,21 +2056,24 @@ class Component extends DCLogic {
     if (pn) {
       const tt = this.notaTotals(pn), c = s.clientes.find(x => x.id === pn.cliente);
       const cat = s.materiais;
-      // Impressão em meia folha A4 (210 × 148,5 mm): o que não couber numa meia
-      // folha continua em outra — a 2ª sai na metade de baixo da mesma página
-      // A4, a 3ª na página seguinte… —, com cabeçalho e cliente repetidos;
-      // totais, observações e assinatura ficam só na última.
+      // Impressão em meia folha A4 (210 × 148,5 mm), no modelo do pedido de
+      // venda do sistema anterior. O que não couber numa meia folha continua
+      // em outra — a 2ª sai na metade de baixo da mesma página A4, a 3ª na
+      // página seguinte… —, com cabeçalho e cliente repetidos; totais,
+      // transportador, parcelas, observações e assinatura só na última.
       // Medidas em mm, espelhando as alturas fixas do template (.gf-folha):
-      //   area     = espaço para itens + rodapé (148 na impressão − cabeçalho 20
-      //              − cliente 13,5 − títulos da tabela 5 − margem de baixo 6)
+      //   area     = espaço para itens + rodapé (148 na impressão − margens 5 e
+      //              6 − cabeçalho 21 − cliente 17 − títulos da tabela 5)
       //   linha    = altura de um item      continua = faixa "Continua na folha…"
-      //   rodape   = totais 5,5 + pgto/validade 5 + assinatura 12, com folga
-      //              (as observações entram à parte, por linha)
+      //   rodape   = totais 6 + transportador 4 + parcelas 11 + assinatura 11,
+      //              com folga (as observações entram à parte, por linha)
       //   obsLinha = altura de uma linha de observação; obsChars = letras por linha
-      const FOLHA = { area: 103.5, linha: 4, continua: 5, rodape: 24, obsLinha: 3.5, obsMax: 12, obsChars: 105 };
+      const FOLHA = { area: 94, linha: 4, continua: 5, rodape: 32.5, obsLinha: 3.5, obsMax: 10, obsChars: 110 };
+      const N2 = n => (Number(n) || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      const NQ = n => (Number(n) || 0).toLocaleString('pt-BR', { maximumFractionDigits: 3 });
       const itensP = pn.itens.map(i => {
         const ref = cat.find(x => x.nome === i.nome) || {};
-        return { cod: ref.cod || '—', nome: (i.nome || '').toUpperCase(), un: (i.un || 'un').toUpperCase(), qtd: Number(i.qtd).toFixed(1), preco: M(i.preco), desc: M(0), total: M(i.qtd * i.preco) };
+        return { cod: ref.cod || '', nome: (i.nome || '').toUpperCase(), un: (i.un || 'un').toUpperCase(), qtd: NQ(i.qtd), preco: N2(i.preco), desc: N2(0), total: N2(i.qtd * i.preco) };
       });
       const obsTxt = pn.obs || '';
       const obsLinhas = Math.min(FOLHA.obsMax, obsTxt.split('\n').reduce((a, l, k) => a + Math.max(1, Math.ceil((l.length + (k ? 0 : 14)) / FOLHA.obsChars)), 0));
@@ -2022,20 +2081,27 @@ class Component extends DCLogic {
       const capCheia = Math.floor((FOLHA.area - FOLHA.continua) / FOLHA.linha);
       const grupos = [];
       let resto = itensP;
-      // a última folha sempre leva pelo menos 1 item junto com os totais
-      while (resto.length > capUltima) { const n = Math.min(capCheia, resto.length - 1); grupos.push(resto.slice(0, n)); resto = resto.slice(n); }
+      // folhas de continuação vão cheias; quando o que sobra já cabe em duas
+      // (uma de continuação + a última, com os totais), divide meio a meio
+      // para a última não sair com 1 item só
+      while (resto.length > capUltima) {
+        const n = resto.length > capCheia + capUltima ? capCheia : Math.max(resto.length - capUltima, Math.ceil(resto.length / 2));
+        grupos.push(resto.slice(0, n)); resto = resto.slice(n);
+      }
       grupos.push(resto);
-      const pFolhas = grupos.map((g, k) => ({ itens: g, folha: (k + 1) + '/' + grupos.length, proxima: (k + 2) + '/' + grupos.length, isLast: k === grupos.length - 1, isCont: k < grupos.length - 1 }));
+      const pFolhas = grupos.map((g, k) => ({ itens: g, folhaTxt: grupos.length > 1 ? ' · Folha ' + (k + 1) + '/' + grupos.length : '', proxima: (k + 2) + '/' + grupos.length, isLast: k === grupos.length - 1, isCont: k < grupos.length - 1 }));
+      const pData = (pn.data || '').split(' ')[0];
       pv = {
         pFolhas, pFolhasInfo: 'meia folha A4 · ' + (grupos.length === 1 ? '1 folha' : grupos.length + ' folhas, 2 por página A4'),
-        pObsStyle: 'flex:none;height:' + (obsLinhas * FOLHA.obsLinha) + 'mm;line-height:' + FOLHA.obsLinha + 'mm;white-space:pre-wrap;overflow:hidden;padding:0 1.5mm',
-        pTipo: pn.tipo, pNumero: pn.numero, pData: (pn.data || '').split(' ')[0], pImpresso: new Date().toLocaleString('pt-BR'),
-        pCliNome: c ? c.nome : 'NÃO CADASTRADO', pCliDoc: c ? c.doc : '—', pCliTel: c ? c.tel : '—',
-        pCliRua: c ? (c.rua || c.end || '') : '', pCliNum: c ? c.num : '', pCliBairro: c ? c.bairro : '', pCliCep: c ? c.cep : '',
-        pCliMun: c ? [c.municipio, c.uf].filter(Boolean).join(' - ') : '', pVendedor: '—',
-        pQtd: String(tt.qtd), pSub: M(tt.sub), pDesc: M(tt.d), pFrete: M(0),
-        pDescPct: (tt.sub ? (tt.d / tt.sub * 100).toFixed(2).replace('.', ',') : '0,00') + ' %',
-        pTotal: M(tt.total), pObs: pn.obs || '', pValidade: '30 dias', pFormaPgto: '—'
+        pObsStyle: 'flex:none;height:' + (obsLinhas * FOLHA.obsLinha) + 'mm;line-height:' + FOLHA.obsLinha + 'mm;white-space:pre-wrap;overflow:hidden;padding:0 1mm;margin-top:1mm',
+        pTipo: pn.tipo, pNumero: pn.numero, pData,
+        pCliNome: c ? c.nome : 'NÃO CADASTRADO', pCliDoc: c && c.doc !== '—' ? c.doc : '', pCliTel: c ? (c.tel || c.cel || '') : '',
+        pCliRua: c ? (c.rua || c.end || '') : '', pCliCompl: c && c.rua && c.end && c.end !== c.rua ? c.end : '',
+        pCliNum: c ? c.num : '', pCliBairro: c ? c.bairro : '', pCliCep: c ? c.cep : '',
+        pCliMun: c ? [c.municipio, c.uf].filter(Boolean).join('-') : '', pVendedor: '',
+        pFrete: M(0), pEntregaLabel: pn.tipo === 'Orçamento' ? 'Validade' : 'Entrega', pEntrega: pn.validade || '',
+        pTotQtd: NQ(tt.qtd), pSub: N2(tt.sub), pDesc: N2(tt.d), pTotal: N2(tt.total), pTransp: '',
+        pParcVenc: pData, pParcValor: M(tt.total), pEspecie: (pn.formaPgto || '').toUpperCase(), pObs: obsTxt
       };
     }
 
@@ -2108,6 +2174,8 @@ class Component extends DCLogic {
       openNovoCliente: () => this.openModal('cliente'),
       catalogoOpts, addTexto: s.addTexto, onAddTexto: this.onAddTexto, addItem: this.addItem,
       itensNova, semItens: s.itens.length === 0, novaObs: s.novaObs, onNovaObs: this.set('novaObs'),
+      pgtoOpts: FORMAS_PGTO, novaPgto: s.novaPgto, onNovaPgto: this.set('novaPgto'),
+      novaEntrega: s.novaEntrega, onNovaEntrega: this.set('novaEntrega'), novaEntregaLabel: s.novaTipo === 'Orçamento' ? 'Validade' : 'Entrega',
       temSemEstoque: semEstoqueQtd > 0,
       semEstoqueResumo: semEstoqueQtd === 1 ? '1 item com estoque insuficiente. Confira antes de gerar o documento.' : semEstoqueQtd + ' itens com estoque insuficiente. Confira antes de gerar o documento.',
       novaDesc: s.novaDesc, onNovaDesc: this.set('novaDesc'),
