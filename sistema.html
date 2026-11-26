@@ -317,7 +317,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid #C79A3B;outline-offset
               </thead>
               <tbody>
                 <sc-for list="{{ rows }}" as="r" hint-placeholder-count="8">
-                  <tr onClick="{{ r.select }}" style="{{ r.style }}">
+                  <tr onClick="{{ r.select }}" onDoubleClick="{{ r.open }}" title="{{ r.title }}" style="{{ r.style }}" style-hover="background:var(--gf-hov) !important">
                     <sc-for list="{{ r.cells }}" as="c" hint-placeholder-count="7"><td style="{{ c.style }}">{{ c.v }}</td></sc-for>
                   </tr>
                 </sc-for>
@@ -356,6 +356,12 @@ input:focus,select:focus,textarea:focus{outline:2px solid #C79A3B;outline-offset
               <datalist id="dl-clientes">
                 <sc-for list="{{ clientesOpts }}" as="c" hint-placeholder-count="4"><option value="{{ c.label }}"></option></sc-for>
               </datalist>
+              <sc-if value="{{ temClienteInfo }}" hint-placeholder-val="{{ false }}">
+                <div style="margin-top:10px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:13px;color:#5a5a5a">
+                  <span>{{ clienteInfo }}</span>
+                  <button onClick="{{ editarClienteNova }}" style="margin-left:auto;background:none;border:none;color:#8A6318;font-size:13px;font-weight:600;cursor:pointer;padding:0">✎ Editar cliente</button>
+                </div>
+              </sc-if>
             </div>
 
             <div style="background:#fff;border:1px solid #e2ded6;border-radius:14px;box-shadow:0 4px 24px rgba(0,0,0,.05);padding:22px">
@@ -367,36 +373,58 @@ input:focus,select:focus,textarea:focus{outline:2px solid #C79A3B;outline-offset
                 </datalist>
                 <button onClick="{{ addItem }}" style="padding:12px 22px;border:none;border-radius:10px;background:#0D0D0D;color:#fff;font-weight:600;font-size:14px;cursor:pointer" style-hover="background:#2A2A2A">Adicionar</button>
               </div>
-              <div style="display:flex;flex-direction:column;gap:8px">
-                <sc-for list="{{ itensNova }}" as="i" hint-placeholder-count="2">
-                  <div style="border:1px solid #eeebe6;border-radius:12px;padding:12px 13px;background:#FDFCFB">
-                    <div style="display:flex;gap:11px;align-items:center;flex-wrap:wrap">
-                      <div style="flex:1;min-width:150px">
-                        <div style="font-size:14px;font-weight:600">{{ i.nome }}</div>
-                        <div style="font-size:11px;color:#9a9a9a;letter-spacing:.06em;text-transform:uppercase">{{ i.meta }}</div>
-                      </div>
-                      <div style="display:flex;align-items:center;gap:8px">
-                        <div>
-                          <div style="font-size:9.5px;color:#9a9a9a;text-transform:uppercase;letter-spacing:.1em;margin-bottom:3px">Qtd</div>
-                          <input type="number" value="{{ i.qtd }}" onChange="{{ i.onQtd }}" style="{{ i.qtdStyle }}" />
-                        </div>
-                        <div>
-                          <div style="font-size:9.5px;color:#9a9a9a;text-transform:uppercase;letter-spacing:.1em;margin-bottom:3px">Valor un.</div>
-                          <input type="number" value="{{ i.preco }}" onChange="{{ i.onPreco }}" style="width:90px;padding:8px 10px;font-size:14px;border:1px solid #e2ded6;border-radius:8px;text-align:right" />
-                        </div>
-                        <div style="text-align:right;min-width:90px">
-                          <div style="font-size:9.5px;color:#9a9a9a;text-transform:uppercase;letter-spacing:.1em;margin-bottom:3px">Total</div>
-                          <div style="font-size:15px;font-weight:700;padding:8px 0">{{ i.total }}</div>
-                        </div>
-                        <button onClick="{{ i.del }}" title="Remover" style="background:none;border:none;color:#b98080;font-size:17px;cursor:pointer;padding:6px">×</button>
-                      </div>
-                    </div>
-                    <sc-if value="{{ i.semEstoque }}" hint-placeholder-val="{{ false }}">
-                      <div style="margin-top:8px;font-size:12.5px;font-weight:600;color:#A34A24">{{ i.estoqueMsg }}</div>
-                    </sc-if>
-                  </div>
-                </sc-for>
+              <sc-if value="{{ itensSoResumo }}" hint-placeholder-val="{{ false }}">
+                <div style="margin-bottom:12px;padding:12px 14px;background:#FBF4E6;border:1px solid #E8D3A6;border-radius:10px;font-size:13px;color:#6b5320;line-height:1.5">Este documento veio da listagem do sistema anterior só com o valor total — a listagem não traz os produtos. Para trazer os itens, use <b>⭱ Importar CSV</b> na listagem com um arquivo de itens (Número, Código, Produto, Unidade, Quantidade, Preço, Desconto): eles substituem este valor total.</div>
+              </sc-if>
+              <sc-if value="{{ temItens }}" hint-placeholder-val="{{ false }}">
+              <div style="border:1px solid #eeebe6;border-radius:12px;overflow-x:auto">
+                <table style="width:100%;border-collapse:collapse;min-width:780px">
+                  <thead>
+                    <tr style="background:#FAF9F7;border-bottom:1px solid #e7e4df">
+                      <th style="padding:9px 10px;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#8a8a8a;font-weight:600;white-space:nowrap;text-align:center">Item</th>
+                      <th style="padding:9px 10px;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#8a8a8a;font-weight:600;white-space:nowrap;text-align:left">Código</th>
+                      <th style="padding:9px 10px;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#8a8a8a;font-weight:600;white-space:nowrap;text-align:left">Descrição</th>
+                      <th style="padding:9px 10px;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#8a8a8a;font-weight:600;white-space:nowrap;text-align:center">UN</th>
+                      <th style="padding:9px 10px;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#8a8a8a;font-weight:600;white-space:nowrap;text-align:right">Qtd</th>
+                      <th style="padding:9px 10px;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#8a8a8a;font-weight:600;white-space:nowrap;text-align:right">Preço unit.</th>
+                      <th style="padding:9px 10px;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#8a8a8a;font-weight:600;white-space:nowrap;text-align:right">Desconto (R$)</th>
+                      <th style="padding:9px 10px;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#8a8a8a;font-weight:600;white-space:nowrap;text-align:right">Total</th>
+                      <th style="padding:9px 10px;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#8a8a8a;font-weight:600;white-space:nowrap;text-align:center"></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <sc-for list="{{ itensNova }}" as="i" hint-placeholder-count="2">
+                      <tr class="gf-item-row" style="border-bottom:1px solid #f2efea">
+                        <td style="padding:8px 10px;font-size:13px;vertical-align:middle;white-space:nowrap;text-align:center;color:#8a8a8a">{{ i.n }}</td>
+                        <td style="padding:8px 10px;font-size:13px;vertical-align:middle;white-space:nowrap;text-align:left;color:#5a5a5a">{{ i.cod }}</td>
+                        <td style="padding:8px 10px;font-size:13px;vertical-align:middle;white-space:nowrap;text-align:left;white-space:normal;min-width:200px">
+                          <div style="font-weight:600">{{ i.nome }}</div>
+                          <sc-if value="{{ i.semEstoque }}" hint-placeholder-val="{{ false }}">
+                            <div style="margin-top:4px;font-size:12px;font-weight:600;color:#A34A24">{{ i.estoqueMsg }}</div>
+                          </sc-if>
+                        </td>
+                        <td style="padding:8px 10px;font-size:13px;vertical-align:middle;white-space:nowrap;text-align:center;text-transform:uppercase">{{ i.un }}</td>
+                        <td style="padding:8px 10px;font-size:13px;vertical-align:middle;white-space:nowrap;text-align:right"><input type="number" value="{{ i.qtd }}" onChange="{{ i.onQtd }}" style="{{ i.qtdStyle }}" /></td>
+                        <td style="padding:8px 10px;font-size:13px;vertical-align:middle;white-space:nowrap;text-align:right"><input type="number" value="{{ i.preco }}" onChange="{{ i.onPreco }}" style="width:88px;padding:7px 9px;font-size:13.5px;border:1px solid #e2ded6;border-radius:8px;text-align:right" /></td>
+                        <td style="padding:8px 10px;font-size:13px;vertical-align:middle;white-space:nowrap;text-align:right"><input type="number" value="{{ i.desc }}" onChange="{{ i.onDesc }}" style="width:80px;padding:7px 9px;font-size:13.5px;border:1px solid #e2ded6;border-radius:8px;text-align:right" /></td>
+                        <td style="padding:8px 10px;font-size:13px;vertical-align:middle;white-space:nowrap;text-align:right;font-weight:700">{{ i.total }}</td>
+                        <td style="padding:8px 10px;font-size:13px;vertical-align:middle;white-space:nowrap;text-align:center"><button onClick="{{ i.del }}" title="Remover item" style="background:none;border:none;color:#b98080;font-size:17px;cursor:pointer;padding:4px 6px">×</button></td>
+                      </tr>
+                    </sc-for>
+                  </tbody>
+                  <tfoot>
+                    <tr style="background:#FAF9F7;border-top:1px solid #e7e4df">
+                      <td colSpan="4" style="padding:8px 10px;font-size:13px;vertical-align:middle;white-space:nowrap;text-align:left;font-weight:700">Total geral · {{ itensTotN }}</td>
+                      <td style="padding:8px 10px;font-size:13px;vertical-align:middle;white-space:nowrap;text-align:right;font-weight:700">{{ itensTotQtd }}</td>
+                      <td style="padding:8px 10px;font-size:13px;vertical-align:middle;white-space:nowrap;text-align:right;font-weight:700">{{ itensTotBruto }}</td>
+                      <td style="padding:8px 10px;font-size:13px;vertical-align:middle;white-space:nowrap;text-align:right;font-weight:700">{{ itensTotDesc }}</td>
+                      <td style="padding:8px 10px;font-size:13px;vertical-align:middle;white-space:nowrap;text-align:right;font-weight:700">{{ itensTotLiq }}</td>
+                      <td></td>
+                    </tr>
+                  </tfoot>
+                </table>
               </div>
+              </sc-if>
               <sc-if value="{{ semItens }}" hint-placeholder-val="{{ true }}">
                 <div style="border:1px dashed #ddd9d3;border-radius:12px;padding:32px;text-align:center;color:#a5a5a5;font-size:13.5px">Nenhum item adicionado.</div>
               </sc-if>
@@ -429,8 +457,9 @@ input:focus,select:focus,textarea:focus{outline:2px solid #C79A3B;outline-offset
             <div style="font-family:'Nunito',sans-serif;font-weight:900;font-size:21px;color:#fff;margin:5px 0 20px">{{ novaTipo }}</div>
             <div style="display:flex;justify-content:space-between;font-size:14px;color:#b5b5b5;padding:8px 0"><span>Qtd. itens vendidos</span><span style="color:#fff">{{ resumoQtd }}</span></div>
             <div style="display:flex;justify-content:space-between;font-size:14px;color:#b5b5b5;padding:8px 0"><span>Total produtos</span><span style="color:#fff">{{ resumoSub }}</span></div>
+            <div style="display:flex;justify-content:space-between;font-size:14px;color:#b5b5b5;padding:8px 0"><span>Desconto nos itens</span><span style="color:#fff">{{ resumoDescItens }}</span></div>
             <div style="display:flex;justify-content:space-between;align-items:center;font-size:14px;color:#b5b5b5;padding:8px 0;gap:10px">
-              <span>Desconto (R$)</span>
+              <span>Desconto geral (R$)</span>
               <input type="number" value="{{ novaDesc }}" onChange="{{ onNovaDesc }}" style="width:98px;padding:7px 10px;font-size:14px;border:1px solid rgba(255,255,255,.15);border-radius:8px;background:rgba(255,255,255,.06);color:#fff;text-align:right" />
             </div>
             <div style="display:flex;justify-content:flex-end;font-size:12px;color:#7d7d7d;padding:0 0 12px">{{ resumoDescPct }}</div>
@@ -1140,7 +1169,12 @@ class Component extends DCLogic {
   isoParaBR(v) { const m = String(v || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[3] + '/' + m[2] + '/' + m[1] : String(v || ''); }
   brParaISO(v) { const m = String(v || '').match(/^(\d{2})\/(\d{2})\/(\d{4})/); return m ? m[3] + '-' + m[2] + '-' + m[1] : ''; }
   money(n) { return 'R$ ' + (Number(n) || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
-  clienteLabel(c) { return !c ? '' : c.nome + (c.doc && c.doc !== '—' ? ' — ' + c.doc : ''); }
+  // rótulo do cliente na busca do documento: nome — documento — telefone
+  clienteLabel(c) {
+    if (!c) return '';
+    const fone = c.cel || c.tel;
+    return c.nome + (c.doc && c.doc !== '—' ? ' — ' + c.doc : '') + (fone ? ' — ' + fone : '');
+  }
   getCatalogoOpts() {
     const s = this.state;
     return [
@@ -1190,11 +1224,20 @@ class Component extends DCLogic {
     };
   }
 
+  // linha das listagens: destaque no hover via --gf-hov (o style-hover do
+  // template é fixo, então a cor de cada estado vem daqui — a linha
+  // selecionada é preta e não pode clarear no hover)
+  rowStyle(on) { return 'cursor:pointer;border-bottom:1px solid #f2efea;background:' + (on ? '#0D0D0D' : 'transparent') + ';--gf-hov:' + (on ? '#262626' : '#F6F1E6'); }
+
+  // sub = soma bruta (qtd × preço); d = desconto total (dos itens + o geral)
   notaTotals(n) {
-    const sub = n.itens.reduce((a, i) => a + i.qtd * i.preco, 0);
-    const d = Number(n.desc) || 0;
-    return { sub, d, total: sub - d, qtd: n.itens.reduce((a, i) => a + Number(i.qtd), 0) };
+    const sub = n.itens.reduce((a, i) => a + (Number(i.qtd) || 0) * (Number(i.preco) || 0), 0);
+    const dItens = n.itens.reduce((a, i) => a + (Number(i.desc) || 0), 0);
+    const d = (Number(n.desc) || 0) + dItens;
+    return { sub, d, dItens, total: sub - d, qtd: n.itens.reduce((a, i) => a + (Number(i.qtd) || 0), 0) };
   }
+  // item do catálogo com esse nome (para o código de itens antigos, que não o guardavam)
+  refCatalogo(nome) { return this.state.materiais.concat(this.state.servicos || []).find(x => x.nome === nome) || null; }
   cliNome(id) { const c = this.state.clientes.find(x => x.id === id); return c ? c.nome : 'CLIENTE NÃO CADASTRADO'; }
 
   openModal(type, item) {
@@ -1205,7 +1248,7 @@ class Component extends DCLogic {
       this.setState({ modal: type, form: f, editId: item ? item.id : null, sel: null });
       return;
     }
-    const f = item ? { ...item } : (type === 'cliente' ? { nome: '', doc: '', tel: '', rua: '', num: '', bairro: '', municipio: '', uf: 'BA', cep: '' }
+    const f = item ? { ...item } : (type === 'cliente' ? { nome: '', doc: '', tel: '', cel: '', contato: '', rua: '', num: '', bairro: '', end: '', municipio: '', uf: 'BA', cep: '' }
       : { cod: '', nome: '', cat: this.cats[0], un: type === 'material' ? 'pç' : 'm²', preco: '', estoque: '', prazo: '' });
     this.setState({ modal: type, form: f, editId: item ? item.id : null });
   }
@@ -1227,7 +1270,8 @@ class Component extends DCLogic {
     if (modal === 'cliente') {
       try {
         const saved = await this.api(editId ? '/api/clientes?id=' + editId : '/api/clientes', { method: editId ? 'PUT' : 'POST', body: JSON.stringify(form) });
-        this.setState(s => ({ clientes: editId ? s.clientes.map(c => c.id === editId ? saved : c) : [saved, ...s.clientes], modal: null, form: {}, editId: null }));
+        this.setState(s => ({ clientes: editId ? s.clientes.map(c => c.id === editId ? saved : c) : [saved, ...s.clientes], modal: null, form: {}, editId: null,
+          clienteTexto: editId && s.novaCliente === editId ? this.clienteLabel(saved) : s.clienteTexto }));
         return;
       } catch (e) {}
       const rec = { ...form, id: editId || 'c' + Date.now() };
@@ -1288,12 +1332,12 @@ class Component extends DCLogic {
       { key: 'nome', aliases: ['NOME', 'NOME / RAZAO SOCIAL', 'RAZAO SOCIAL', 'CLIENTE'], prev: 'Nome' },
       { key: 'fantasia', aliases: ['FANTASIA', 'NOME FANTASIA'], def: '—' },
       { key: 'doc', aliases: ['CPF / CNPJ', 'CPF/CNPJ', 'CNPJ/CPF', 'CNPJ / CPF', 'CPF', 'CNPJ', 'DOCUMENTO'], def: '—', prev: 'Documento' },
-      { key: 'tel', aliases: ['TELEFONE', 'FONE', 'TEL'], prev: 'Telefone' },
-      { key: 'cel', aliases: ['CELULAR', 'CEL'] },
+      { key: 'tel', aliases: ['TELEFONE', 'FONE', 'TEL', 'TELEFONE 1', 'FONE 1', 'TEL 1', 'TELEFONE FIXO', 'FONE FIXO', 'TELEFONE COMERCIAL', 'FONE COMERCIAL', 'TELEFONE RESIDENCIAL', 'FONE RESIDENCIAL'], prev: 'Telefone' },
+      { key: 'cel', aliases: ['CELULAR', 'CEL', 'CELULAR 1', 'FONE CELULAR', 'TELEFONE CELULAR', 'TELEFONE 2', 'FONE 2', 'TEL 2', 'WHATSAPP', 'WHATS', 'ZAP', 'CELULAR / WHATSAPP'], prev: 'Celular' },
       { key: 'municipio', aliases: ['MUNICIPIO', 'CIDADE'], prev: 'Município' },
       { key: 'uf', aliases: ['UF', 'ESTADO'], def: 'BA' },
       { key: 'end', aliases: ['ENDERECO', 'ENDERECO DA OBRA', 'ENDERECO COMPLETO', 'COMPLEMENTO'] },
-      { key: 'contato', aliases: ['CONTATO'] },
+      { key: 'contato', aliases: ['CONTATO', 'NOME CONTATO', 'NOME DO CONTATO', 'RESPONSAVEL'] },
       { key: 'ativo', aliases: ['ATIVO', 'SITUACAO'], def: 'Sim' },
       { key: 'dtCompra', aliases: ['ULT. COMPRA', 'ULT COMPRA', 'ULTIMA COMPRA', 'DT. COMPRA', 'DATA ULTIMA COMPRA', 'DATA DA ULTIMA COMPRA'], def: '—', data: 1 },
       { key: 'nasc', aliases: ['DT. NASCIMENTO', 'DT NASCIMENTO', 'NASCIMENTO', 'DATA NASCIMENTO', 'DATA DE NASCIMENTO'], def: '—', data: 1 },
@@ -1307,12 +1351,13 @@ class Component extends DCLogic {
       { key: 'emissao', aliases: ['EMISSAO', 'DATA', 'DATA EMISSAO', 'DATA DE EMISSAO'] },
       { key: 'cliente', aliases: ['CLIENTE', 'NOME', 'NOME CLIENTE', 'NOME DO CLIENTE', 'RAZAO SOCIAL'] },
       { key: 'doc', aliases: ['CNPJ/CPF', 'CPF/CNPJ', 'CPF / CNPJ', 'CNPJ / CPF', 'CPF', 'CNPJ'] },
+      { key: 'cod', aliases: ['CODIGO', 'COD', 'COD.', 'CODIGO PRODUTO', 'CODIGO DO PRODUTO', 'COD PRODUTO', 'COD. PRODUTO'] },
       { key: 'item', aliases: ['PRODUTO', 'DESCRICAO', 'ITEM', 'DESCRICAO DO PRODUTO', 'DESCRICAO DO ITEM', 'SERVICO', 'PRODUTO / SERVICO', 'PRODUTO/SERVICO'] },
       { key: 'un', aliases: ['UNIDADE', 'UN', 'UND'] },
       { key: 'qtd', aliases: ['QUANTIDADE', 'QTD', 'QTDE', 'QUANT'] },
-      { key: 'preco', aliases: ['PRECO', 'PRECO UNITARIO', 'VALOR UNITARIO', 'VALOR UN', 'VALOR UNIT', 'UNITARIO', 'PRECO VENDA'] },
-      { key: 'total', aliases: ['TOTAL', 'VALOR TOTAL', 'VALOR', 'TOTAL DO ITEM'] },
-      { key: 'desc', aliases: ['DESCONTO', 'DESCONTO (R$)', 'DESC'] },
+      { key: 'preco', aliases: ['PRECO', 'R$ PRECO', 'PRECO (R$)', 'PRECO UNITARIO', 'VALOR UNITARIO', 'VALOR UN', 'VALOR UNIT', 'UNITARIO', 'PRECO VENDA'] },
+      { key: 'total', aliases: ['TOTAL', 'R$ TOTAL', 'TOTAL (R$)', 'VALOR TOTAL', 'VALOR', 'TOTAL DO ITEM'] },
+      { key: 'desc', aliases: ['DESCONTO', 'DESCONTO (R$)', 'R$ DESCONTO', 'DESC'] },
       { key: 'obs', aliases: ['OBSERVACAO', 'OBSERVACOES', 'OBS'] },
       { key: 'validade', aliases: ['VALIDADE', 'ENTREGA', 'DATA ENTREGA', 'DATA DE ENTREGA', 'PREVISAO'] },
       { key: 'sit', aliases: ['SITUACAO', 'STATUS'] },
@@ -1364,7 +1409,7 @@ class Component extends DCLogic {
     if (tipo) return {
       kind: 'doc', tipo, schema: this.importSchemas.documentos,
       titulo: 'Importar ' + this.importDocPlural[tipo], unidade: 'documento(s)',
-      ajuda: 'Aceita a listagem exportada (uma linha por documento: Número, Emissão, Cliente, CNPJ/CPF, Total, Validade ou Entrega, Situação) ou um arquivo com uma linha por item (Produto, Unidade, Quantidade, Preço, Desconto) — linhas com o mesmo Número viram um documento só.'
+      ajuda: 'Aceita a listagem exportada (uma linha por documento: Número, Emissão, Cliente, CNPJ/CPF, Total, Validade ou Entrega, Situação) ou um arquivo com uma linha por item (Produto, Unidade, Quantidade, Preço, Desconto) — linhas com o mesmo Número viram um documento só. Documento que entrou só com o valor total recebe os itens do arquivo.'
     };
     return null;
   }
@@ -1464,27 +1509,35 @@ class Component extends DCLogic {
 
     // documentos: linhas com o mesmo número viram um documento só (sem número,
     // agrupa pelo cliente). Listagem sem coluna de produto traz só o total —
-    // cada documento entra então com um item único nesse valor.
+    // cada documento entra então com um item único nesse valor. Um arquivo de
+    // itens (com coluna de produto) completa o documento que entrou assim:
+    // os itens do arquivo substituem o item com o valor total.
     if (info.kind === 'doc') {
       if (colMap.item === undefined && colMap.total === undefined && colMap.preco === undefined) return { err: 'Não encontramos a coluna de produto/descrição nem a de valor (Total) no arquivo. Verifique o cabeçalho do CSV.' };
-      s.notas.forEach(n => { if (n.tipo === info.tipo && n.numero) vistos.add('n:' + n.numero); });
+      const temItem = colMap.item !== undefined;
+      const existentes = {};
+      s.notas.forEach(n => { if (n.tipo === info.tipo && n.numero) existentes[n.numero] = n; });
+      const soResumo = n => n.itens.length === 1 && /valor total importado$/.test(n.itens[0].nome || '');
       const porChave = {};
       rows.forEach(cols => {
         const numero = col(cols, 'numero'), cliente = col(cols, 'cliente'), nomeItem = col(cols, 'item');
         const qtd = this.parseNumBR(col(cols, 'qtd')) || 1;
-        const preco = col(cols, 'preco') !== '' ? this.parseNumBR(col(cols, 'preco')) : this.parseNumBR(col(cols, 'total')) / qtd;
+        const descLinha = this.parseNumBR(col(cols, 'desc'));
+        const descItem = temItem ? descLinha : 0;
+        const preco = col(cols, 'preco') !== '' ? this.parseNumBR(col(cols, 'preco')) : (this.parseNumBR(col(cols, 'total')) + descItem) / qtd;
         if (!nomeItem && !preco) { skipped++; return; }
         const chave = numero ? 'n:' + numero : cliente ? 'c:' + N(cliente) : 'unico';
         let g = porChave[chave];
         if (g === undefined) {
-          if (numero && vistos.has(chave)) { porChave[chave] = null; dups++; return; }
-          g = porChave[chave] = { numero, cliente: '', doc: '', emissao: '', validade: '', sit: '', obs: '', pgto: '', desc: 0, itens: [] };
+          const ex = numero ? existentes[numero] : null;
+          if (ex && !(temItem && soResumo(ex))) { porChave[chave] = null; dups++; return; }
+          g = porChave[chave] = { numero, cliente: '', doc: '', emissao: '', validade: '', sit: '', obs: '', pgto: '', desc: 0, itens: [], _atualizar: ex ? ex.id : null };
           out.push(g);
         }
         if (g === null) return;
         ['cliente', 'doc', 'emissao', 'validade', 'sit', 'obs', 'pgto'].forEach(k => { if (!g[k]) g[k] = col(cols, k); });
-        g.desc += this.parseNumBR(col(cols, 'desc'));
-        g.itens.push({ nome: nomeItem || (info.tipo + (numero ? ' nº ' + numero : '') + ' — valor total importado'), un: col(cols, 'un') || 'un', qtd, preco });
+        if (!temItem) g.desc += descLinha;
+        g.itens.push({ cod: col(cols, 'cod'), nome: nomeItem || (info.tipo + (numero ? ' nº ' + numero : '') + ' — valor total importado'), un: col(cols, 'un') || 'un', qtd, preco, desc: descItem });
       });
       out.forEach(g => { const t = N(g.sit); g.sit = /CANCEL/.test(t) ? 'Cancelado' : /IMPORT|FATUR|FINALIZ|CONCLU/.test(t) ? 'Importado' : 'Pendente'; });
       return { rows: out, skipped, dups };
@@ -1523,16 +1576,48 @@ class Component extends DCLogic {
 
     // clientes e catálogos
     if (colMap.nome === undefined) return { err: 'Não encontramos a coluna de nome no arquivo. Verifique o cabeçalho do CSV.' };
-    const chaveDe = r => info.kind === 'clientes' ? N(r.nome) + '|' + dig(r.doc) : N(r.cod) + '|' + N(r.nome);
+    const linha = cols => {
+      const r = { ...info.fixos };
+      info.schema.forEach(f => { const v = col(cols, f.key); r[f.key] = f.num ? this.parseNumBR(v) : ((f.data ? this.isoParaBR(v) : v) || f.def || ''); });
+      return r;
+    };
+    if (info.kind === 'clientes') {
+      // Cliente que já existe (mesmo CPF/CNPJ/código, ou mesmo nome quando o
+      // cadastro não tem documento) não é duplicado: só os campos que estão em
+      // branco nele são completados com os do arquivo. É assim que os
+      // telefones chegam aos clientes criados pela importação de orçamentos e
+      // pedidos — as listagens do sistema anterior não trazem telefone.
+      const vazio = v => v === undefined || v === null || String(v).trim() === '' || String(v).trim() === '—';
+      const jaVisto = {};
+      rows.forEach(cols => {
+        if (!col(cols, 'nome')) { skipped++; return; }
+        const r = linha(cols);
+        const ex = this.acharCliente(s.clientes, r.nome, r.doc);
+        if (!ex) { if (novo('n|' + N(r.nome) + '|' + dig(r.doc))) out.push(r); return; }
+        if (jaVisto[ex.id]) { dups++; return; }
+        jaVisto[ex.id] = true;
+        const campos = this.camposCliente.filter(k => vazio(ex[k]) && !vazio(r[k]));
+        if (!campos.length) { dups++; return; }
+        const rec = { ...ex };
+        campos.forEach(k => { rec[k] = r[k]; });
+        out.push({ ...rec, _atualizar: ex.id, _campos: campos });
+      });
+      return { rows: out, skipped, dups };
+    }
+    const chaveDe = r => N(r.cod) + '|' + N(r.nome);
     s[info.state].forEach(r => vistos.add(chaveDe(r)));
     rows.forEach(cols => {
       if (!col(cols, 'nome')) { skipped++; return; }
-      const r = { ...info.fixos };
-      info.schema.forEach(f => { const v = col(cols, f.key); r[f.key] = f.num ? this.parseNumBR(v) : ((f.data ? this.isoParaBR(v) : v) || f.def || ''); });
+      const r = linha(cols);
       if (novo(chaveDe(r))) out.push(r);
     });
     return { rows: out, skipped, dups };
   }
+
+  // campos que a importação de clientes completa num cadastro existente (só os
+  // que estão em branco nele) e como aparecem na pré-visualização
+  camposCliente = ['doc', 'fantasia', 'contato', 'tel', 'cel', 'municipio', 'rua', 'num', 'bairro', 'cep', 'end', 'dtCompra', 'nasc'];
+  camposClienteNome = { doc: 'documento', fantasia: 'fantasia', contato: 'contato', tel: 'telefone', cel: 'celular', municipio: 'município', rua: 'rua', num: 'número', bairro: 'bairro', cep: 'CEP', end: 'complemento', dtCompra: 'últ. compra', nasc: 'nascimento' };
 
   // Cliente já cadastrado com o mesmo CPF/CNPJ (ou código, só os dígitos). Sem
   // documento no arquivo, vale o nome; com documento, o nome só serve para
@@ -1551,7 +1636,14 @@ class Component extends DCLogic {
     const rnd = () => Date.now() + Math.random().toString(16).slice(2);
     const clientes = this.state.clientes.slice(), novosCli = [], notas = [];
     let seq = this.state.seq, falhas = 0;
+    const completados = {};
     for (const g of grupos) {
+      if (g._atualizar) {
+        // documento que entrou só com o valor total: recebe os itens do arquivo
+        try { completados[g._atualizar] = await this.api('/api/notas?id=' + g._atualizar, { method: 'PATCH', body: JSON.stringify({ itens: g.itens }) }); }
+        catch (e) { falhas++; completados[g._atualizar] = { ...(this.state.notas.find(n => n.id === g._atualizar) || {}), itens: g.itens }; }
+        continue;
+      }
       let cli = this.acharCliente(clientes, g.cliente, g.doc);
       if (!cli && g.cliente) {
         const novo = { nome: g.cliente, fantasia: '—', contato: '', doc: g.doc || '—', tel: '', cel: '', municipio: '', uf: 'BA', ativo: 'Sim', dtCompra: '—', nasc: '—', rua: '', num: '', bairro: '', cep: '', end: '' };
@@ -1568,7 +1660,7 @@ class Component extends DCLogic {
           data: g.emissao || (new Date().toLocaleDateString('pt-BR') + ' ' + new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })), itens: g.itens });
       }
     }
-    this.setState(st => ({ clientes: [...novosCli, ...st.clientes], notas: [...notas, ...st.notas], seq }));
+    this.setState(st => ({ clientes: [...novosCli, ...st.clientes], notas: [...notas, ...st.notas.map(n => completados[n.id] || n)], seq }));
     // tudo gravado no banco: recarrega para a lista ficar na ordem de emissão
     if (!falhas) await this.loadNotas();
   };
@@ -1580,13 +1672,19 @@ class Component extends DCLogic {
     if (!info) return;
     this.setState({ importBusy: true });
     if (info.kind === 'doc') { await this.importarDocumentos(info.tipo, importRows); this.closeImport(); return; }
-    const criados = [];
+    const criados = [], atualizados = {};
     for (const r of importRows) {
+      if (r._atualizar) {
+        const { _atualizar, _campos, ...rec } = r;
+        try { atualizados[_atualizar] = await this.api(info.api + '?id=' + _atualizar, { method: 'PUT', body: JSON.stringify(rec) }); }
+        catch (e) { atualizados[_atualizar] = rec; }
+        continue;
+      }
       try { criados.unshift(await this.api(info.api, { method: 'POST', body: JSON.stringify(r) })); }
       catch (e) { criados.unshift({ ...r, id: info.kind[0] + Date.now() + Math.random().toString(16).slice(2) }); }
     }
     if (info.kind === 'gd') this.setState(st => ({ seed: { ...st.seed, [info.gd.seed]: [...criados, ...(st.seed[info.gd.seed] || [])] } }));
-    else this.setState(st => ({ [info.state]: [...criados, ...st[info.state]] }));
+    else this.setState(st => ({ [info.state]: [...criados, ...st[info.state].map(x => atualizados[x.id] || x)] }));
     this.closeImport();
   };
 
@@ -1653,7 +1751,10 @@ class Component extends DCLogic {
     this.setState({
       novaTipo: nota.tipo, novaCliente: nota.cliente || '', clienteTexto: this.clienteLabel(this.state.clientes.find(c => c.id === nota.cliente)), novaObs: nota.obs || '', novaDesc: nota.desc || 0,
       novaPgto: nota.formaPgto || 'Dinheiro', novaEntrega: this.brParaISO(nota.validade),
-      itens: nota.itens.map((i, idx) => ({ key: 'e' + idx + '_' + Date.now(), nome: i.nome, un: i.un, cat: '', qtd: i.qtd, preco: i.preco })),
+      itens: nota.itens.map((i, idx) => {
+        const ref = this.refCatalogo(i.nome) || {};
+        return { key: 'e' + idx + '_' + Date.now(), cod: i.cod || ref.cod || '', nome: i.nome, un: i.un, cat: ref.cat || '', qtd: i.qtd, preco: i.preco, desc: Number(i.desc) || 0 };
+      }),
       editingNotaId: nota.id
     });
     this.open('nova');
@@ -1664,7 +1765,7 @@ class Component extends DCLogic {
     const i = sel.indexOf(':');
     const tipo = sel.slice(0, i), id = sel.slice(i + 1);
     const src = (tipo === 's' ? this.state.servicos : this.state.materiais).find(x => x.id === id); if (!src) return;
-    this.setState(s => ({ itens: [...s.itens, { key: 'i' + Date.now(), nome: src.nome, un: src.un, cat: src.cat, qtd: 1, preco: src.preco }], addSel: '', addTexto: '' }));
+    this.setState(s => ({ itens: [...s.itens, { key: 'i' + Date.now(), cod: src.cod || '', nome: src.nome, un: src.un, cat: src.cat, qtd: 1, preco: src.preco, desc: 0 }], addSel: '', addTexto: '' }));
   };
 
   // Combobox de texto (cliente / catalogo): digitar filtra a lista nativa do
@@ -1685,7 +1786,7 @@ class Component extends DCLogic {
 
   salvarNota = async () => {
     const s = this.state; if (!s.itens.length) return;
-    const itens = s.itens.map(i => ({ nome: i.nome, un: i.un, qtd: Number(i.qtd) || 0, preco: Number(i.preco) || 0 }));
+    const itens = s.itens.map(i => ({ cod: i.cod || '', nome: i.nome, un: i.un, qtd: Number(i.qtd) || 0, preco: Number(i.preco) || 0, desc: Number(i.desc) || 0 }));
     const payload = { tipo: s.novaTipo, clienteId: s.novaCliente, obs: s.novaObs, desc: Number(s.novaDesc) || 0, itens, validade: this.isoParaBR(s.novaEntrega), formaPgto: s.novaPgto };
 
     if (s.editingNotaId) {
@@ -1820,7 +1921,8 @@ class Component extends DCLogic {
         const sitColor = on ? '#E0B75C' : n.sit === 'Cancelado' ? '#A34A24' : n.sit === 'Importado' ? '#5F7052' : '#8A6318';
         return {
           select: () => this.setState({ sel: on ? null : n.id }),
-          style: 'cursor:pointer;border-bottom:1px solid #f2efea;background:' + (on ? '#0D0D0D' : 'transparent'),
+          open: () => this.editarNota(n), title: 'Duplo clique para abrir',
+          style: this.rowStyle(on),
           cells: [
             { v: n.numero, style: td('left', 1) },
             { v: n.data, style: td('left') },
@@ -1840,11 +1942,11 @@ class Component extends DCLogic {
       colsOpts = ['5 Coluna(s)', '4 Coluna(s)'];
       colsOpts = ['11 Coluna(s)', '8 Coluna(s)', '5 Coluna(s)'];
       cols = [{ label: 'Documento', style: th('left') }, { label: 'Nome', style: th('left') }, { label: 'Fantasia', style: th('left') }, { label: 'Contato', style: th('left') }, { label: 'Município', style: th('left') }, { label: 'UF', style: th('center') }, { label: 'Telefone', style: th('left') }, { label: 'Celular', style: th('left') }, { label: 'Ativo', style: th('center') }, { label: 'Dt. Compra', style: th('left') }, { label: 'Dt. Nascimento', style: th('left') }];
-      rows = s.clientes.filter(c => this.matchBusca(c.nome + ' ' + c.doc, q)).map(c => {
+      rows = s.clientes.filter(c => this.matchBusca(c.nome + ' ' + c.doc + ' ' + (c.tel || '') + ' ' + (c.cel || ''), q)).map(c => {
         const on = s.sel === c.id, ink = on ? '#fff' : '#2A2A2A';
         const td = (a, b) => 'padding:12px 16px;text-align:' + a + ';font-size:13px;white-space:nowrap;color:' + ink + (b ? ';font-weight:600' : '');
-        return { select: () => this.setState({ sel: on ? null : c.id }),
-          style: 'cursor:pointer;border-bottom:1px solid #f2efea;background:' + (on ? '#0D0D0D' : 'transparent'),
+        return { select: () => this.setState({ sel: on ? null : c.id }), open: () => this.openModal('cliente', c), title: 'Duplo clique para abrir o cadastro',
+          style: this.rowStyle(on),
           cells: [{ v: c.doc, style: td('left') }, { v: c.nome, style: 'padding:12px 16px;font-size:13px;font-weight:600;white-space:nowrap;color:' + ink }, { v: c.fantasia, style: td('left') }, { v: c.contato, style: td('left') }, { v: c.municipio, style: td('left') }, { v: c.uf, style: td('center') }, { v: c.tel, style: td('left') }, { v: c.cel, style: td('left') }, { v: (c.ativo === 'Sim' ? '✓ ' : '⊘ ') + c.ativo, style: 'padding:12px 16px;text-align:center;font-size:12.5px;font-weight:600;color:' + (on ? '#E0B75C' : c.ativo === 'Sim' ? '#5F7052' : '#A34A24') }, { v: c.dtCompra, style: td('left') }, { v: c.nasc, style: td('left') }] };
       });
     } else if (page === 'produtos' || page === 'servicos') {
@@ -1863,7 +1965,7 @@ class Component extends DCLogic {
           const on = s.sel === x.id, ink = on ? '#fff' : '#2A2A2A';
           const td = (a, b) => 'padding:12px 16px;text-align:' + a + ';font-size:13px;color:' + ink + (b ? ';font-weight:600' : '');
           return { select: () => this.setState({ sel: on ? null : x.id }),
-            style: 'cursor:pointer;border-bottom:1px solid #f2efea;background:' + (on ? '#0D0D0D' : 'transparent'),
+            style: this.rowStyle(on),
             cells: [{ v: x.cod, style: td('left') }, { v: x.nome, style: td('left', 1) }, { v: x.cat, style: td('left') }, { v: x.un, style: td('center') }, { v: isMat ? String(x.estoque || 0) : (x.prazo || '—'), style: td('right') }, { v: M(x.preco), style: td('right', 1) }] };
         });
     }
@@ -1890,7 +1992,7 @@ class Component extends DCLogic {
         const rid = page + ':' + r.id, on = s.sel === rid, ink = on ? '#fff' : '#2A2A2A';
         return {
           select: () => this.setState({ sel: on ? null : rid }),
-          style: 'cursor:pointer;border-bottom:1px solid #f2efea;background:' + (on ? '#0D0D0D' : 'transparent'),
+          style: this.rowStyle(on),
           cells: gd.cols.map(c => {
             const raw = r[c[2]];
             const isSit = c[3] === 'sit';
@@ -1933,7 +2035,7 @@ class Component extends DCLogic {
           const sc = on ? '#E0B75C' : l.sit === 'Convertido' ? '#5F7052' : l.sit === 'Descartado' ? '#A34A24' : '#8A6318';
           return {
             select: () => this.setState({ sel: on ? null : l.protocolo }),
-            style: 'cursor:pointer;border-bottom:1px solid #f2efea;background:' + (on ? '#0D0D0D' : 'transparent'),
+            style: this.rowStyle(on),
             cells: [
               { v: l.protocolo, style: td('left', 1) }, { v: l.data, style: td('left') },
               { v: l.nome, style: td('left', 1) }, { v: l.tel, style: td('left') },
@@ -2083,28 +2185,38 @@ class Component extends DCLogic {
     }));
     const catalogoOpts = this.getCatalogoOpts();
     const clientesOpts = s.clientes.map(c => ({ id: c.id, label: this.clienteLabel(c) }));
+    const cliSel = s.clientes.find(c => c.id === s.novaCliente);
+    const clienteInfo = cliSel ? [
+      cliSel.tel ? 'Tel: ' + cliSel.tel : '', cliSel.cel ? 'Cel/WhatsApp: ' + cliSel.cel : '', cliSel.contato ? 'Contato: ' + cliSel.contato : '',
+      [cliSel.municipio, cliSel.uf].filter(Boolean).join('-')
+    ].filter(Boolean).join(' · ') || 'Sem telefone cadastrado' : '';
     const itensNova = s.itens.map((i, idx) => {
+      const ref = this.refCatalogo(i.nome) || {};
+      const liq = (Number(i.qtd) || 0) * (Number(i.preco) || 0) - (Number(i.desc) || 0);
       const matRef = s.materiais.find(m => m.nome === i.nome);
       const estoqueDisp = matRef && matRef.estoque !== '' && matRef.estoque !== undefined ? Number(matRef.estoque) : null;
       const semEstoque = estoqueDisp !== null && Number(i.qtd) > estoqueDisp;
       return {
-        nome: i.nome, meta: i.cat + ' · ' + i.un, qtd: i.qtd, preco: i.preco, total: M(i.qtd * i.preco),
+        n: String(idx + 1), cod: i.cod || ref.cod || '—', nome: i.nome, un: i.un || '', qtd: i.qtd, preco: i.preco, desc: i.desc === undefined ? 0 : i.desc, total: M(liq),
         semEstoque, estoqueMsg: semEstoque ? ('⚠ Estoque insuficiente — disponível: ' + estoqueDisp + ' ' + i.un + (estoqueDisp > 0 ? '' : ' (sem estoque)')) : '',
-        qtdStyle: 'width:72px;padding:8px 10px;font-size:14px;border:1px solid ' + (semEstoque ? '#A34A24' : '#e2ded6') + ';border-radius:8px;text-align:right' + (semEstoque ? ';background:#fdf0ec' : ''),
+        qtdStyle: 'width:68px;padding:7px 9px;font-size:13.5px;border:1px solid ' + (semEstoque ? '#A34A24' : '#e2ded6') + ';border-radius:8px;text-align:right' + (semEstoque ? ';background:#fdf0ec' : ''),
         onQtd: e => { const v = e.target.value; this.setState(st => ({ itens: st.itens.map((x, k) => k === idx ? { ...x, qtd: v === '' ? '' : Number(v) } : x) })); },
         onPreco: e => { const v = e.target.value; this.setState(st => ({ itens: st.itens.map((x, k) => k === idx ? { ...x, preco: v === '' ? '' : Number(v) } : x) })); },
+        onDesc: e => { const v = e.target.value; this.setState(st => ({ itens: st.itens.map((x, k) => k === idx ? { ...x, desc: v === '' ? '' : Number(v) } : x) })); },
         del: () => this.setState(st => ({ itens: st.itens.filter((x, k) => k !== idx) }))
       };
     });
     const semEstoqueQtd = itensNova.filter(i => i.semEstoque).length;
     const sub = s.itens.reduce((a, i) => a + (Number(i.qtd) || 0) * (Number(i.preco) || 0), 0);
     const desc = Number(s.novaDesc) || 0;
+    const descItens = s.itens.reduce((a, i) => a + (Number(i.desc) || 0), 0);
+    const qtdTotal = s.itens.reduce((a, i) => a + (Number(i.qtd) || 0), 0);
 
     // ---- modal
     const mt = s.modal;
     const F = (label, key, o) => ({ label, value: s.form[key] === undefined ? '' : s.form[key], onChange: this.setForm(key), isSelect: !!(o && o.options), isInput: !(o && o.options), options: (o && o.options) || [], type: (o && o.type) || 'text', ph: (o && o.ph) || '', wrapStyle: (o && o.full) ? 'grid-column:1/-1' : '' });
     let modalFields = [];
-    if (mt === 'cliente') modalFields = [F('Nome / Razão social', 'nome', { full: 1, ph: 'Ex: Construtora Vale Verde LTDA' }), F('CPF / CNPJ', 'doc', { ph: '000.000.000-00' }), F('Telefone', 'tel', { ph: '(73) 00000-0000' }), F('Rua', 'rua', { full: 1, ph: 'Rua Nina Barreto' }), F('Número', 'num', { ph: '74' }), F('Bairro', 'bairro', { ph: 'Alto Maron' }), F('Município', 'municipio', { ph: 'Itabuna' }), F('UF', 'uf', { ph: 'BA' }), F('CEP', 'cep', { ph: '45605-000' })];
+    if (mt === 'cliente') modalFields = [F('Nome / Razão social', 'nome', { full: 1, ph: 'Ex: Construtora Vale Verde LTDA' }), F('CPF / CNPJ', 'doc', { ph: '000.000.000-00' }), F('Telefone', 'tel', { ph: '(73) 0000-0000' }), F('Celular / WhatsApp', 'cel', { ph: '(73) 90000-0000' }), F('Contato', 'contato', { ph: 'Nome de quem atende' }), F('Rua', 'rua', { full: 1, ph: 'Rua Nina Barreto' }), F('Número', 'num', { ph: '74' }), F('Bairro', 'bairro', { ph: 'Alto Maron' }), F('Complemento', 'end', { ph: 'Galpão, sala, referência' }), F('Município', 'municipio', { ph: 'Itabuna' }), F('UF', 'uf', { ph: 'BA' }), F('CEP', 'cep', { ph: '45605-000' })];
     else if (mt === 'material') modalFields = [F('Código', 'cod', { ph: '101' }), F('Categoria', 'cat', { options: this.cats }), F('Descrição do produto', 'nome', { full: 1, ph: 'Ex: Placa de Gesso Standard 1,80 x 1,20m' }), F('Unidade', 'un', { options: ['pç', 'm²', 'm linear', 'barra', 'saco', 'un', 'kg'] }), F('Preço de venda (R$)', 'preco', { type: 'number', ph: '0,00' }), F('Estoque atual', 'estoque', { type: 'number', ph: '0' })];
     else if (mt === 'servico') modalFields = [F('Código', 'cod', { ph: 'S01' }), F('Categoria', 'cat', { options: this.cats }), F('Descrição do serviço', 'nome', { full: 1, ph: 'Ex: Instalação de forro de gesso liso' }), F('Unidade de medida', 'un', { options: ['m²', 'm linear', 'un', 'diária', 'obra'] }), F('Valor (R$)', 'preco', { type: 'number', ph: '0,00' }), F('Prazo estimado', 'prazo', { ph: '2 a 4 dias' })];
     else if (typeof mt === 'string' && mt.indexOf('gd:') === 0) {
@@ -2128,8 +2240,8 @@ class Component extends DCLogic {
     const impKind = impInfo ? impInfo.kind : '';
     let importPreviewCols = [], impCells = () => [];
     if (impKind === 'doc') {
-      importPreviewCols = ['Número', 'Emissão', 'Cliente', 'Itens', 'Total', 'Situação'];
-      impCells = r => [r.numero || '—', r.emissao || '—', r.cliente || 'Sem cliente', String(r.itens.length), M(r.itens.reduce((a, i) => a + i.qtd * i.preco, 0) - r.desc), r.sit];
+      importPreviewCols = ['Número', 'Emissão', 'Cliente', 'Itens', 'Total', 'Situação', 'Ação'];
+      impCells = r => [r.numero || '—', r.emissao || '—', r.cliente || 'Sem cliente', String(r.itens.length), M(r.itens.reduce((a, i) => a + i.qtd * i.preco - (i.desc || 0), 0) - r.desc), r.sit, r._atualizar ? 'Completar itens' : 'Novo'];
     } else if (impKind === 'gd') {
       const cs = impInfo.gd.cols.slice(0, 5);
       importPreviewCols = cs.map(c => c[0]);
@@ -2138,10 +2250,16 @@ class Component extends DCLogic {
       const cs = impInfo.schema.filter(f => f.prev);
       importPreviewCols = cs.map(f => f.prev);
       impCells = r => cs.map(f => f.num ? M(r[f.key]) : (r[f.key] || '—'));
+      if (impKind === 'clientes') {
+        importPreviewCols = [...importPreviewCols, 'Ação'];
+        const base = impCells;
+        impCells = r => [...base(r), r._atualizar ? 'Completar: ' + r._campos.map(k => this.camposClienteNome[k] || k).join(', ') : 'Novo'];
+      }
     }
     const importPreviewRows = s.importRows.slice(0, 6).map(r => ({ cells: impCells(r).map(v => ({ v })) }));
-    const impCliNovos = impKind === 'doc' ? new Set(s.importRows.filter(g => g.cliente && !this.acharCliente(s.clientes, g.cliente, g.doc)).map(g => this.normHeader(g.cliente) + '|' + String(g.doc || '').replace(/\D/g, ''))).size : 0;
+    const impCliNovos = impKind === 'doc' ? new Set(s.importRows.filter(g => !g._atualizar && g.cliente && !this.acharCliente(s.clientes, g.cliente, g.doc)).map(g => this.normHeader(g.cliente) + '|' + String(g.doc || '').replace(/\D/g, ''))).size : 0;
     const impUnidade = impInfo ? impInfo.unidade : 'registro(s)';
+    const impCompletar = s.importRows.filter(r => r._atualizar).length;
     const importVars = {
       importModalOpen: !!s.importOpen,
       importTitle: impInfo ? impInfo.titulo : '',
@@ -2150,6 +2268,7 @@ class Component extends DCLogic {
       isImportPick: s.importStep === 'pick', isImportPreview: s.importStep === 'preview',
       importFileName: s.importFileName,
       importCountLabel: s.importRows.length + ' ' + impUnidade + ' prontos para importar'
+        + (impCompletar ? ' · ' + impCompletar + (impKind === 'doc' ? ' já importado(s) só com o total receberão os itens' : ' já cadastrado(s) receberão os dados que faltam') : '')
         + (impCliNovos ? ' · ' + impCliNovos + ' cliente(s) novo(s) serão cadastrados' : '')
         + (s.importDups ? ' · ' + s.importDups + ' já existente(s), ignorado(s)' : '')
         + (s.importSkipped ? ' · ' + s.importSkipped + ' linha(s) em branco ignorada(s)' : ''),
@@ -2183,7 +2302,7 @@ class Component extends DCLogic {
       const NQ = n => (Number(n) || 0).toLocaleString('pt-BR', { maximumFractionDigits: 3 });
       const itensP = pn.itens.map(i => {
         const ref = cat.find(x => x.nome === i.nome) || {};
-        return { cod: ref.cod || '', nome: (i.nome || '').toUpperCase(), un: (i.un || 'un').toUpperCase(), qtd: NQ(i.qtd), preco: N2(i.preco), desc: N2(0), total: N2(i.qtd * i.preco) };
+        return { cod: i.cod || ref.cod || '', nome: (i.nome || '').toUpperCase(), un: (i.un || 'un').toUpperCase(), qtd: NQ(i.qtd), preco: N2(i.preco), desc: N2(i.desc), total: N2(i.qtd * i.preco - (Number(i.desc) || 0)) };
       });
       const obsTxt = pn.obs || '';
       const obsLinhas = Math.min(FOLHA.obsMax, obsTxt.split('\n').reduce((a, l, k) => a + Math.max(1, Math.ceil((l.length + (k ? 0 : 14)) / FOLHA.obsChars)), 0));
@@ -2282,15 +2401,20 @@ class Component extends DCLogic {
       salvarNotaLabel: s.editingNotaId ? 'Salvar alterações' : 'Gerar documento',
       clientesOpts, clienteTexto: s.clienteTexto, onClienteTexto: this.onClienteTexto,
       openNovoCliente: () => this.openModal('cliente'),
+      temClienteInfo: !!cliSel, clienteInfo, editarClienteNova: () => cliSel && this.openModal('cliente', cliSel),
       catalogoOpts, addTexto: s.addTexto, onAddTexto: this.onAddTexto, addItem: this.addItem,
-      itensNova, semItens: s.itens.length === 0, novaObs: s.novaObs, onNovaObs: this.set('novaObs'),
+      itensNova, semItens: s.itens.length === 0, temItens: s.itens.length > 0,
+      itensTotN: s.itens.length + (s.itens.length === 1 ? ' item' : ' itens'), itensTotQtd: qtdTotal.toLocaleString('pt-BR', { maximumFractionDigits: 3 }),
+      itensTotBruto: M(sub), itensTotDesc: M(descItens), itensTotLiq: M(sub - descItens),
+      itensSoResumo: !!s.editingNotaId && s.itens.length === 1 && /valor total importado$/.test(s.itens[0].nome || ''),
+      resumoDescItens: M(descItens), novaObs: s.novaObs, onNovaObs: this.set('novaObs'),
       pgtoOpts: FORMAS_PGTO, novaPgto: s.novaPgto, onNovaPgto: this.set('novaPgto'),
       novaEntrega: s.novaEntrega, onNovaEntrega: this.set('novaEntrega'), novaEntregaLabel: s.novaTipo === 'Orçamento' ? 'Validade' : 'Entrega',
       temSemEstoque: semEstoqueQtd > 0,
       semEstoqueResumo: semEstoqueQtd === 1 ? '1 item com estoque insuficiente. Confira antes de gerar o documento.' : semEstoqueQtd + ' itens com estoque insuficiente. Confira antes de gerar o documento.',
       novaDesc: s.novaDesc, onNovaDesc: this.set('novaDesc'),
-      resumoQtd: String(s.itens.reduce((a, i) => a + (Number(i.qtd) || 0), 0)), resumoSub: M(sub), resumoTotal: M(sub - desc),
-      resumoDescPct: sub ? (desc / sub * 100).toFixed(2).replace('.', ',') + ' %' : '',
+      resumoQtd: String(s.itens.reduce((a, i) => a + (Number(i.qtd) || 0), 0)), resumoSub: M(sub), resumoTotal: M(sub - descItens - desc),
+      resumoDescPct: sub ? ((desc + descItens) / sub * 100).toFixed(2).replace('.', ',') + ' % de desconto no total' : '',
       salvarNota: this.salvarNota,
       isStub: !isList && !gd && !rg && !fd && !isLeads && page !== 'home' && page !== 'nova' && page !== 'contrato' && page !== 'atualizacoes',
       stubTitle: this.labelOf(page), stubIcon: '◫',
