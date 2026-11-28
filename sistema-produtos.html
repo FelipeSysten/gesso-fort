@@ -692,7 +692,10 @@ input:focus,select:focus,textarea:focus{outline:2px solid #C79A3B;outline-offset
         </div>
       </sc-for>
     </div>
-    <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:24px">
+    <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:24px;flex-wrap:wrap">
+      <sc-if value="{{ modalListagem }}" hint-placeholder-val="{{ false }}">
+        <button onClick="{{ closeModal }}" title="Voltar para a listagem" style="margin-right:auto;padding:12px 20px;border:1px solid #e2ded6;border-radius:999px;background:#fff;font-size:14px;font-weight:600;color:#2A2A2A;cursor:pointer" style-hover="border-color:#C79A3B;color:#8A6318">☰ Listagem</button>
+      </sc-if>
       <button onClick="{{ closeModal }}" style="padding:12px 22px;border:1px solid #e2ded6;border-radius:999px;background:#fff;font-size:14px;font-weight:600;color:#6a6a6a;cursor:pointer">Cancelar</button>
       <button onClick="{{ saveModal }}" style="padding:12px 26px;border:none;border-radius:999px;background:linear-gradient(160deg,#E0B75C,#B8862B);color:#1a1206;font-weight:700;font-size:14px;cursor:pointer;transition:transform 150ms cubic-bezier(.4,0,.2,1)" style-hover="transform:scale(1.03)" style-active="transform:scale(.97)">Salvar</button>
     </div>
@@ -769,6 +772,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid #C79A3B;outline-offset
 <div id="gf-print-overlay" style="position:fixed;inset:0;z-index:70;background:#2A2A2A;overflow:auto;padding:0 0 60px">
   <div class="gf-noprint" style="position:sticky;top:0;z-index:5;background:#0D0D0D;display:flex;align-items:center;gap:12px;padding:14px clamp(14px,3vw,28px);flex-wrap:wrap">
     <button onClick="{{ closePrint }}" style="background:none;border:1px solid rgba(255,255,255,.16);border-radius:999px;color:#cfcfcf;padding:9px 18px;font-size:13.5px;cursor:pointer" style-hover="color:#fff;border-color:#C79A3B">← Voltar</button>
+    <button onClick="{{ listagemPrint }}" style="background:none;border:1px solid rgba(255,255,255,.16);border-radius:999px;color:#cfcfcf;padding:9px 18px;font-size:13.5px;cursor:pointer" style-hover="color:#fff;border-color:#C79A3B">☰ Listagem</button>
     <div style="font-size:13.5px;color:#8a8a8a">Pré-visualização · {{ pFolhasInfo }}</div>
     <button onClick="{{ doPrint }}" style="margin-left:auto;padding:10px 20px;border:none;border-radius:999px;background:linear-gradient(160deg,#E0B75C,#B8862B);color:#1a1206;font-weight:700;font-size:13.5px;cursor:pointer">Imprimir / PDF</button>
   </div>
@@ -1708,8 +1712,21 @@ class Component extends DCLogic {
     } catch (e) { this.avisarFalha(e, 'a alteração do documento'); }
   };
 
+  // listagem de cada tipo de documento (para o botão "☰ Listagem")
+  listaDoTipo(tipo) {
+    const inv = { 'Pedido de Compra': 'pedcompra' };
+    Object.keys(this.importDocTipos).forEach(k => { inv[this.importDocTipos[k]] = k; });
+    return inv[tipo] || 'home';
+  }
+  // volta da tela do documento para a listagem de onde ele foi aberto
+  voltarListagem = () => {
+    const s = this.state;
+    this.open(s.novaOrigem && s.novaOrigem !== 'nova' && s.novaOrigem !== 'home' ? s.novaOrigem : this.listaDoTipo(s.novaTipo));
+  };
+
   editarNota = (nota) => {
     this.setState({
+      novaOrigem: this.state.active !== 'nova' ? this.state.active : this.state.novaOrigem,
       novaTipo: nota.tipo, novaCliente: nota.cliente || '', clienteTexto: this.clienteLabel(this.state.clientes.find(c => c.id === nota.cliente)), novaObs: nota.obs || '', novaDesc: nota.desc || 0,
       novaPgto: nota.formaPgto || 'Dinheiro', novaEntrega: this.brParaISO(nota.validade),
       itens: nota.itens.map((i, idx) => {
@@ -1770,7 +1787,7 @@ class Component extends DCLogic {
     } catch (e) { this.avisarFalha(e, 'o documento'); }
   };
 
-  novaDe(tipo) { return () => { this.setState({ novaTipo: tipo, itens: [], novaCliente: '', clienteTexto: '', novaObs: '', novaDesc: 0, editingNotaId: null, novaPgto: 'Dinheiro', novaEntrega: entregaPadrao() }); this.open('nova'); }; }
+  novaDe(tipo) { return () => { this.setState({ novaOrigem: this.state.active !== 'nova' ? this.state.active : this.state.novaOrigem, novaTipo: tipo, itens: [], novaCliente: '', clienteTexto: '', novaObs: '', novaDesc: 0, editingNotaId: null, novaPgto: 'Dinheiro', novaEntrega: entregaPadrao() }); this.open('nova'); }; }
 
   renderVals() {
     const s = this.state, M = n => this.money(n), page = s.active;
@@ -1920,7 +1937,7 @@ class Component extends DCLogic {
         .map(x => {
           const on = s.sel === x.id, ink = on ? '#fff' : '#2A2A2A';
           const td = (a, b) => 'padding:12px 16px;text-align:' + a + ';font-size:13px;color:' + ink + (b ? ';font-weight:600' : '');
-          return { select: () => this.setState({ sel: on ? null : x.id }),
+          return { select: () => this.setState({ sel: on ? null : x.id }), open: () => this.openModal(page === 'servicos' ? 'servico' : 'material', x), title: 'Duplo clique para abrir o cadastro',
             style: this.rowStyle(on),
             cells: [{ v: x.cod, style: td('left') }, { v: x.nome, style: td('left', 1) }, { v: x.cat, style: td('left') }, { v: x.un, style: td('center') }, { v: String(x.estoque || 0), style: td('right') }, { v: M(x.preco), style: td('right', 1) }] };
         });
@@ -1948,6 +1965,9 @@ class Component extends DCLogic {
         const rid = page + ':' + r.id, on = s.sel === rid, ink = on ? '#fff' : '#2A2A2A';
         return {
           select: () => this.setState({ sel: on ? null : rid }),
+          // cadastros que têm "✎ Editar" abrem o mesmo editor no duplo clique
+          open: gd.crud || gd.doc ? () => this.openModal('gd:' + page, { id: String(r.id), rec: r }) : undefined,
+          title: gd.crud || gd.doc ? 'Duplo clique para abrir' : undefined,
           style: this.rowStyle(on),
           cells: gd.cols.map(c => {
             const raw = r[c[2]];
@@ -2082,6 +2102,9 @@ class Component extends DCLogic {
         ];
       }
     }
+
+    // tela do documento (novo/editar): "☰ Listagem" volta para a lista de onde veio
+    if (page === 'nova') actions = [{ label: '☰ Listagem', style: btn('normal'), go: this.voltarListagem }];
 
     // cadastros genéricos: importação de CSV ao lado do botão principal
     if (gd && !isDocList) actions.splice(Math.max(0, actions.length - 1), 0, { label: '⭱ Importar CSV', style: btn('normal'), go: () => this.openImport(page) });
@@ -2335,8 +2358,10 @@ class Component extends DCLogic {
       stubTitle: this.labelOf(page), stubIcon: '◫',
       modalOpen: !!mt && s.logged, modalTitle: mTitle[0], modalSub: mTitle[1], modalFields,
       closeModal: () => this.setState({ modal: null, form: {}, editId: null }), saveModal: this.save,
+      modalListagem: page !== 'nova' && page !== 'home', // editor aberto sobre uma listagem: "☰ Listagem" fecha e volta a ela
       ...importVars,
-      isPrint: !!pn && s.logged, closePrint: () => this.setState({ printId: null }), doPrint: () => window.print(),
+      isPrint: !!pn && s.logged, closePrint: () => this.setState({ printId: null }),
+      listagemPrint: () => { const destino = pn ? this.listaDoTipo(pn.tipo) : 'home'; this.setState({ printId: null }); this.open(destino); }, doPrint: () => window.print(),
       ...pv
     };
   }
