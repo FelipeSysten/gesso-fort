@@ -1593,7 +1593,7 @@ class Component extends DCLogic {
         clientes.unshift(cli);
         novosCli.unshift(cli);
       }
-      const payload = { tipo, clienteId: cli ? cli.id : '', obs: g.obs, desc: g.desc || 0, itens: g.itens, numero: g.numero, emissao: this.dataBRparaISO(g.emissao), validade: g.validade, sit: g.sit, formaPgto: g.pgto };
+      const payload = { tipo, clienteId: cli ? cli.id : '', obs: g.obs, desc: g.desc || 0, itens: g.itens, numero: g.numero, emissao: this.dataBRparaISO(g.emissao), validade: g.validade, sit: g.sit, formaPgto: g.pgto, semEstoque: true };
       try { notas.unshift(await this.api('/api/notas', { method: 'POST', body: JSON.stringify(payload) })); }
       catch (e) {
         falhas++;
@@ -1683,6 +1683,7 @@ class Component extends DCLogic {
     try {
       const nota = await this.api('/api/notas?id=' + id, { method: 'PATCH', body: JSON.stringify(patch) });
       this.setState(st => ({ notas: st.notas.map(n => n.id === id ? nota : n) }));
+      this.loadProdutos(); // cancelar/transformar em pedido movimenta o estoque
       return;
     } catch (e) {}
     this.setState(st => ({ notas: st.notas.map(n => n.id === id ? { ...n, ...patch } : n) }));
@@ -1694,7 +1695,7 @@ class Component extends DCLogic {
       novaPgto: nota.formaPgto || 'Dinheiro', novaEntrega: this.brParaISO(nota.validade),
       itens: nota.itens.map((i, idx) => {
         const ref = this.refCatalogo(i.nome) || {};
-        return { key: 'e' + idx + '_' + Date.now(), cod: i.cod || ref.cod || '', nome: i.nome, un: i.un, cat: ref.cat || '', qtd: i.qtd, preco: i.preco, desc: Number(i.desc) || 0 };
+        return { key: 'e' + idx + '_' + Date.now(), pid: i.pid || '', cod: i.cod || ref.cod || '', nome: i.nome, un: i.un, cat: ref.cat || '', qtd: i.qtd, preco: i.preco, desc: Number(i.desc) || 0 };
       }),
       editingNotaId: nota.id
     });
@@ -1706,7 +1707,7 @@ class Component extends DCLogic {
     const i = sel.indexOf(':');
     const tipo = sel.slice(0, i), id = sel.slice(i + 1);
     const src = tipo === 'p' ? this.state.materiais.find(x => x.id === id) : null; if (!src) return;
-    this.setState(s => ({ itens: [...s.itens, { key: 'i' + Date.now(), cod: src.cod || '', nome: src.nome, un: src.un, cat: src.cat, qtd: 1, preco: src.preco, desc: 0 }], addSel: '', addTexto: '' }));
+    this.setState(s => ({ itens: [...s.itens, { key: 'i' + Date.now(), pid: tipo === 'p' ? src.id : '', cod: src.cod || '', nome: src.nome, un: src.un, cat: src.cat, qtd: 1, preco: src.preco, desc: 0 }], addSel: '', addTexto: '' }));
   };
 
   // Combobox de texto (cliente / catalogo): digitar filtra a lista nativa do
@@ -1727,13 +1728,14 @@ class Component extends DCLogic {
 
   salvarNota = async () => {
     const s = this.state; if (!s.itens.length) return;
-    const itens = s.itens.map(i => ({ cod: i.cod || '', nome: i.nome, un: i.un, qtd: Number(i.qtd) || 0, preco: Number(i.preco) || 0, desc: Number(i.desc) || 0 }));
+    const itens = s.itens.map(i => ({ pid: i.pid || '', cod: i.cod || '', nome: i.nome, un: i.un, qtd: Number(i.qtd) || 0, preco: Number(i.preco) || 0, desc: Number(i.desc) || 0 }));
     const payload = { tipo: s.novaTipo, clienteId: s.novaCliente, obs: s.novaObs, desc: Number(s.novaDesc) || 0, itens, validade: this.isoParaBR(s.novaEntrega), formaPgto: s.novaPgto };
 
     if (s.editingNotaId) {
       const editId = s.editingNotaId;
       try {
         const nota = await this.api('/api/notas?id=' + editId, { method: 'PATCH', body: JSON.stringify(payload) });
+        this.loadProdutos(); // a edição pode ter baixado ou devolvido estoque
         this.setState(st => ({ notas: st.notas.map(n => n.id === editId ? nota : n), itens: [], novaObs: '', novaDesc: 0, novaCliente: '', clienteTexto: '', novaPgto: 'Dinheiro', novaEntrega: entregaPadrao(), editingNotaId: null, printId: nota.id }));
         return;
       } catch (e) {}
@@ -1746,6 +1748,7 @@ class Component extends DCLogic {
 
     try {
       const nota = await this.api('/api/notas', { method: 'POST', body: JSON.stringify(payload) });
+      this.loadProdutos(); // a venda baixou o estoque no servidor
       this.setState(st => ({ notas: [nota, ...st.notas], itens: [], novaObs: '', novaDesc: 0, novaCliente: '', clienteTexto: '', novaPgto: 'Dinheiro', novaEntrega: entregaPadrao(), printId: nota.id }));
       return;
     } catch (e) {}
@@ -2081,12 +2084,19 @@ class Component extends DCLogic {
       cliSel.tel ? 'Tel: ' + cliSel.tel : '', cliSel.cel ? 'Cel/WhatsApp: ' + cliSel.cel : '', cliSel.contato ? 'Contato: ' + cliSel.contato : '',
       [cliSel.municipio, cliSel.uf].filter(Boolean).join('-')
     ].filter(Boolean).join(' · ') || 'Sem telefone cadastrado' : '';
+    // produto do catálogo de cada item (pelo id, código ou nome) e quanto do
+    // estoque dele o documento em edição já baixou (estoqueMov, vindo da API)
+    const prodDoItem = i => (i.pid && s.materiais.find(m => String(m.id) === String(i.pid))) || (i.cod && s.materiais.find(m => m.cod === i.cod)) || s.materiais.find(m => m.nome === i.nome) || null;
+    const notaEdit = s.editingNotaId ? s.notas.find(n => n.id === s.editingNotaId) : null;
+    const jaBaixado = (notaEdit && notaEdit.estoqueMov) || {};
+    const qtdPorProd = {};
+    s.itens.forEach(i => { const m = prodDoItem(i); if (m) qtdPorProd[m.id] = (qtdPorProd[m.id] || 0) + (Number(i.qtd) || 0); });
     const itensNova = s.itens.map((i, idx) => {
       const ref = this.refCatalogo(i.nome) || {};
       const liq = (Number(i.qtd) || 0) * (Number(i.preco) || 0) - (Number(i.desc) || 0);
-      const matRef = s.materiais.find(m => m.nome === i.nome);
-      const estoqueDisp = matRef && matRef.estoque !== '' && matRef.estoque !== undefined ? Number(matRef.estoque) : null;
-      const semEstoque = estoqueDisp !== null && Number(i.qtd) > estoqueDisp;
+      const matRef = prodDoItem(i);
+      const estoqueDisp = matRef && matRef.estoque !== '' && matRef.estoque !== undefined ? Number(matRef.estoque) + (Number(jaBaixado[matRef.id]) || 0) : null;
+      const semEstoque = estoqueDisp !== null && (qtdPorProd[matRef.id] || 0) > estoqueDisp;
       return {
         n: String(idx + 1), cod: i.cod || ref.cod || '—', nome: i.nome, un: i.un || '', qtd: i.qtd, preco: i.preco, desc: i.desc === undefined ? 0 : i.desc, total: M(liq),
         semEstoque, estoqueMsg: semEstoque ? ('⚠ Estoque insuficiente — disponível: ' + estoqueDisp + ' ' + i.un + (estoqueDisp > 0 ? '' : ' (sem estoque)')) : '',

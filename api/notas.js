@@ -20,6 +20,9 @@ function toJson(r) {
     sit: r.sit,
     validade: r.validade,
     formaPgto: r.forma_pgto || '',
+    // o que este documento baixou do estoque ({id do produto: qtd}) — a tela usa
+    // para o aviso de estoque ao editar um pedido ja gravado
+    estoqueMov: r.estoque_mov && !r.estoque_mov._ignorar ? r.estoque_mov : {},
     data: formatDataBR(r.created_at)
   };
 }
@@ -37,6 +40,58 @@ async function comFormaPgto(run) {
 }
 
 const texto = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : null);
+
+// ---- baixa de estoque (so no painel de produtos)
+// Cada documento guarda em estoque_mov o que ja baixou de cada produto
+// ({"<id do produto>": qtd}). Depois de qualquer gravacao, calcula o que
+// deveria estar baixado agora e movimenta so a diferenca — assim criar,
+// editar (mudar quantidade, tirar item), transformar orcamento em pedido e
+// cancelar mantem o estoque certo, sem nunca descontar duas vezes.
+// {"_ignorar": true} = documento que nao mexe no estoque (importado do sistema
+// anterior, ou ja existente quando a coluna foi criada — db/migration-estoque.sql).
+const TIPOS_QUE_BAIXAM = ['Pedido de Venda', 'Recibo'];
+const ESCOPOS_COM_ESTOQUE = ['produtos'];
+
+// item do documento -> produto do catalogo: pelo id (pid, gravado ao adicionar
+// o item), senao pelo codigo, senao pelo nome
+function produtoDoItem(item, produtos) {
+  const pid = item.pid !== undefined && item.pid !== null ? String(item.pid) : '';
+  if (pid) { const p = produtos.find((x) => String(x.id) === pid); if (p) return p; }
+  const cod = String(item.cod || '').trim();
+  if (cod) { const p = produtos.find((x) => String(x.cod || '').trim() === cod); if (p) return p; }
+  const nome = String(item.nome || '').trim().toUpperCase();
+  return nome ? produtos.find((x) => String(x.nome || '').trim().toUpperCase() === nome) || null : null;
+}
+
+async function movimentarEstoque(sql, escopo, row) {
+  // coluna ainda nao criada (migracao nao rodada) ou painel sem estoque: nada a fazer
+  if (!row || row.estoque_mov === undefined || ESCOPOS_COM_ESTOQUE.indexOf(escopo) < 0) return row;
+  const aplicado = row.estoque_mov || {};
+  if (aplicado._ignorar) return row;
+  const desejado = {};
+  if (TIPOS_QUE_BAIXAM.indexOf(row.tipo) >= 0 && row.sit !== 'Cancelado') {
+    const produtos = await sql`SELECT id, cod, nome FROM produtos WHERE escopo = ${escopo}`;
+    (Array.isArray(row.itens) ? row.itens : []).forEach((item) => {
+      const p = produtoDoItem(item, produtos);
+      const qtd = Number(item.qtd) || 0;
+      if (p && qtd) desejado[p.id] = Math.round(((desejado[p.id] || 0) + qtd) * 1000) / 1000;
+    });
+  }
+  const delta = {};
+  new Set([...Object.keys(aplicado), ...Object.keys(desejado)]).forEach((id) => {
+    const d = Math.round(((desejado[id] || 0) - (Number(aplicado[id]) || 0)) * 1000) / 1000;
+    if (d) delta[id] = d;
+  });
+  if (!Object.keys(delta).length) return row;
+  // um unico comando: baixa/devolve o estoque e registra o novo estado no documento
+  const rows = await sql(
+    'WITH mov AS (UPDATE produtos p SET estoque = p.estoque - d.qtd::numeric FROM jsonb_each_text($1::jsonb) d(id, qtd)' +
+    ' WHERE p.id = d.id::int AND p.escopo = $2 RETURNING p.id)' +
+    ' UPDATE notas SET estoque_mov = $3::jsonb WHERE id = $4 AND escopo = $2 RETURNING *',
+    [JSON.stringify(delta), escopo, JSON.stringify(desejado), row.id]
+  );
+  return rows[0] || row;
+}
 
 module.exports = async (req, res) => {
   try {
@@ -84,8 +139,13 @@ module.exports = async (req, res) => {
         ));
         const insertedId = inserted[0].id;
         const numero = texto(b.numero, 20) || String(insertedId).padStart(6, '0');
-        const rows = await sql`UPDATE notas SET numero = ${numero} WHERE id = ${insertedId} AND escopo = ${escopo} RETURNING *`;
-        return res.status(201).json(toJson(rows[0]));
+        // semEstoque: documento importado do sistema anterior — venda antiga, que
+        // o estoque cadastrado ja considera; nunca movimenta o estoque
+        let rows = await sql`UPDATE notas SET numero = ${numero} WHERE id = ${insertedId} AND escopo = ${escopo} RETURNING *`;
+        if (b.semEstoque && rows[0] && rows[0].estoque_mov !== undefined) {
+          rows = await sql`UPDATE notas SET estoque_mov = '{"_ignorar": true}'::jsonb WHERE id = ${insertedId} AND escopo = ${escopo} RETURNING *`;
+        }
+        return res.status(201).json(toJson(await movimentarEstoque(sql, escopo, rows[0])));
       }
 
       res.setHeader('Allow', 'GET, POST');
@@ -121,7 +181,7 @@ module.exports = async (req, res) => {
         pg ? [...params, formaPgto] : params
       ));
       if (!rows.length) return res.status(404).json({ error: 'documento nao encontrado' });
-      return res.status(200).json(toJson(rows[0]));
+      return res.status(200).json(toJson(await movimentarEstoque(sql, escopo, rows[0])));
     }
 
     res.setHeader('Allow', 'PATCH');

@@ -279,3 +279,6 @@ CREATE TABLE IF NOT EXISTS caixa (
 -- coluna (lib/escopo.js). Em banco novo, rode tambem db/migration-escopo.sql
 -- logo depois deste arquivo — e ele que cria a coluna `escopo` nas tabelas
 -- acima (clientes, notas, produtos e todos os cadastros genericos).
+
+-- Baixa de estoque nas vendas do painel de produtos: rode tambem
+-- db/migration-estoque.sql (cria notas.estoque_mov).
