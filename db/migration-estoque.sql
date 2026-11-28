@@ -1,5 +1,6 @@
--- Gesso Fort — baixa de estoque no painel de produtos: orçamentos, pedidos de
--- venda e recibos separam a quantidade do estoque assim que são gravados.
+-- Gesso Fort — baixa de estoque no painel de produtos: pedidos de venda e
+-- recibos baixam a quantidade do estoque assim que são gravados (orçamento não
+-- mexe no estoque; baixa quando vira pedido de venda).
 --
 -- Rode UMA VEZ no SQL editor do Neon. Seguro de rodar mais de uma vez.
 --
@@ -16,7 +17,13 @@
 -- Enquanto esta coluna não existir, o sistema continua emitindo documentos
 -- normalmente — só não baixa o estoque (api/notas.js).
 
-ALTER TABLE notas ADD COLUMN IF NOT EXISTS estoque_mov JSONB;
-UPDATE notas SET estoque_mov = '{"_ignorar": true}' WHERE estoque_mov IS NULL;
-ALTER TABLE notas ALTER COLUMN estoque_mov SET DEFAULT '{}';
-ALTER TABLE notas ALTER COLUMN estoque_mov SET NOT NULL;
+-- É um comando só (bloco DO): o editor de consultas da Vercel (Storage > Query)
+-- só aceita um comando por vez. Desligue a chave "Read-only" antes de rodar.
+
+DO $$
+BEGIN
+  ALTER TABLE notas ADD COLUMN IF NOT EXISTS estoque_mov JSONB;
+  UPDATE notas SET estoque_mov = '{"_ignorar": true}' WHERE estoque_mov IS NULL;
+  ALTER TABLE notas ALTER COLUMN estoque_mov SET DEFAULT '{}';
+  ALTER TABLE notas ALTER COLUMN estoque_mov SET NOT NULL;
+END $$;

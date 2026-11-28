@@ -114,7 +114,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid #C79A3B;outline-offset
 
   <sc-if value="{{ avisoEstoque }}" hint-placeholder-val="{{ false }}">
     <div class="gf-noprint" style="position:fixed;left:78px;bottom:16px;z-index:80;max-width:min(420px,calc(100vw - 100px));background:#8A6318;color:#fff;font-size:12.5px;line-height:1.5;padding:12px 14px;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.25);display:flex;gap:10px;align-items:flex-start">
-      <span style="flex:1"><b>Baixa de estoque desligada.</b> O banco de dados ainda não tem a atualização de estoque — rode o arquivo db/migration-estoque.sql no SQL editor do Neon. Até lá, orçamentos e vendas não descontam o estoque.</span>
+      <span style="flex:1"><b>Baixa de estoque desligada.</b> O banco de dados ainda não tem a atualização de estoque — rode o arquivo db/migration-estoque.sql no SQL editor do Neon. Até lá, pedidos de venda e recibos não descontam o estoque.</span>
       <button onClick="{{ fecharAvisoEstoque }}" style="background:none;border:none;color:#fff;opacity:.8;font-size:15px;line-height:1;cursor:pointer;padding:0">×</button>
     </div>
   </sc-if>

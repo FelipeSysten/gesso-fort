@@ -14,30 +14,35 @@
 -- Ficam de fora, de proposito: `servicos` (catalogo de mao de obra, so existe
 -- no /sistema) e `leads` (solicitacoes do site, tambem so do /sistema).
 
--- Clientes, documentos (orcamentos/pedidos/recibos) e catalogo de produtos
-ALTER TABLE clientes        ADD COLUMN IF NOT EXISTS escopo TEXT NOT NULL DEFAULT 'servicos';
-ALTER TABLE notas           ADD COLUMN IF NOT EXISTS escopo TEXT NOT NULL DEFAULT 'servicos';
-ALTER TABLE produtos        ADD COLUMN IF NOT EXISTS escopo TEXT NOT NULL DEFAULT 'servicos';
+-- É um comando só (bloco DO): o editor de consultas da Vercel (Storage > Query)
+-- só aceita um comando por vez. Desligue a chave "Read-only" antes de rodar.
 
--- Cadastros genericos servidos por api/cadastros/[modulo] (lib/cadastros.js)
-ALTER TABLE fornecedores    ADD COLUMN IF NOT EXISTS escopo TEXT NOT NULL DEFAULT 'servicos';
-ALTER TABLE transportadoras ADD COLUMN IF NOT EXISTS escopo TEXT NOT NULL DEFAULT 'servicos';
-ALTER TABLE vendedores      ADD COLUMN IF NOT EXISTS escopo TEXT NOT NULL DEFAULT 'servicos';
-ALTER TABLE pedcompra       ADD COLUMN IF NOT EXISTS escopo TEXT NOT NULL DEFAULT 'servicos';
-ALTER TABLE notaentrada     ADD COLUMN IF NOT EXISTS escopo TEXT NOT NULL DEFAULT 'servicos';
-ALTER TABLE mde             ADD COLUMN IF NOT EXISTS escopo TEXT NOT NULL DEFAULT 'servicos';
-ALTER TABLE faturamento     ADD COLUMN IF NOT EXISTS escopo TEXT NOT NULL DEFAULT 'servicos';
-ALTER TABLE receber         ADD COLUMN IF NOT EXISTS escopo TEXT NOT NULL DEFAULT 'servicos';
-ALTER TABLE pagar           ADD COLUMN IF NOT EXISTS escopo TEXT NOT NULL DEFAULT 'servicos';
-ALTER TABLE banco           ADD COLUMN IF NOT EXISTS escopo TEXT NOT NULL DEFAULT 'servicos';
-ALTER TABLE agenda          ADD COLUMN IF NOT EXISTS escopo TEXT NOT NULL DEFAULT 'servicos';
-ALTER TABLE tributacoes     ADD COLUMN IF NOT EXISTS escopo TEXT NOT NULL DEFAULT 'servicos';
-ALTER TABLE cfop            ADD COLUMN IF NOT EXISTS escopo TEXT NOT NULL DEFAULT 'servicos';
-ALTER TABLE boletos         ADD COLUMN IF NOT EXISTS escopo TEXT NOT NULL DEFAULT 'servicos';
-ALTER TABLE xmls            ADD COLUMN IF NOT EXISTS escopo TEXT NOT NULL DEFAULT 'servicos';
-ALTER TABLE usuarios        ADD COLUMN IF NOT EXISTS escopo TEXT NOT NULL DEFAULT 'servicos';
-ALTER TABLE grupos          ADD COLUMN IF NOT EXISTS escopo TEXT NOT NULL DEFAULT 'servicos';
-ALTER TABLE caixa           ADD COLUMN IF NOT EXISTS escopo TEXT NOT NULL DEFAULT 'servicos';
+DO $$
+BEGIN
+  ALTER TABLE clientes        ADD COLUMN IF NOT EXISTS escopo TEXT NOT NULL DEFAULT 'servicos';
+  ALTER TABLE notas           ADD COLUMN IF NOT EXISTS escopo TEXT NOT NULL DEFAULT 'servicos';
+  ALTER TABLE produtos        ADD COLUMN IF NOT EXISTS escopo TEXT NOT NULL DEFAULT 'servicos';
+
+  -- Cadastros genericos servidos por api/cadastros/[modulo] (lib/cadastros.js)
+  ALTER TABLE fornecedores    ADD COLUMN IF NOT EXISTS escopo TEXT NOT NULL DEFAULT 'servicos';
+  ALTER TABLE transportadoras ADD COLUMN IF NOT EXISTS escopo TEXT NOT NULL DEFAULT 'servicos';
+  ALTER TABLE vendedores      ADD COLUMN IF NOT EXISTS escopo TEXT NOT NULL DEFAULT 'servicos';
+  ALTER TABLE pedcompra       ADD COLUMN IF NOT EXISTS escopo TEXT NOT NULL DEFAULT 'servicos';
+  ALTER TABLE notaentrada     ADD COLUMN IF NOT EXISTS escopo TEXT NOT NULL DEFAULT 'servicos';
+  ALTER TABLE mde             ADD COLUMN IF NOT EXISTS escopo TEXT NOT NULL DEFAULT 'servicos';
+  ALTER TABLE faturamento     ADD COLUMN IF NOT EXISTS escopo TEXT NOT NULL DEFAULT 'servicos';
+  ALTER TABLE receber         ADD COLUMN IF NOT EXISTS escopo TEXT NOT NULL DEFAULT 'servicos';
+  ALTER TABLE pagar           ADD COLUMN IF NOT EXISTS escopo TEXT NOT NULL DEFAULT 'servicos';
+  ALTER TABLE banco           ADD COLUMN IF NOT EXISTS escopo TEXT NOT NULL DEFAULT 'servicos';
+  ALTER TABLE agenda          ADD COLUMN IF NOT EXISTS escopo TEXT NOT NULL DEFAULT 'servicos';
+  ALTER TABLE tributacoes     ADD COLUMN IF NOT EXISTS escopo TEXT NOT NULL DEFAULT 'servicos';
+  ALTER TABLE cfop            ADD COLUMN IF NOT EXISTS escopo TEXT NOT NULL DEFAULT 'servicos';
+  ALTER TABLE boletos         ADD COLUMN IF NOT EXISTS escopo TEXT NOT NULL DEFAULT 'servicos';
+  ALTER TABLE xmls            ADD COLUMN IF NOT EXISTS escopo TEXT NOT NULL DEFAULT 'servicos';
+  ALTER TABLE usuarios        ADD COLUMN IF NOT EXISTS escopo TEXT NOT NULL DEFAULT 'servicos';
+  ALTER TABLE grupos          ADD COLUMN IF NOT EXISTS escopo TEXT NOT NULL DEFAULT 'servicos';
+  ALTER TABLE caixa           ADD COLUMN IF NOT EXISTS escopo TEXT NOT NULL DEFAULT 'servicos';
+END $$;
 
 -- Conferencia (opcional): quantos registros ha em cada painel.
 -- SELECT 'clientes' AS tabela, escopo, count(*) FROM clientes GROUP BY escopo
