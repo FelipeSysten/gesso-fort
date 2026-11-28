@@ -1,4 +1,5 @@
--- Gesso Fort — baixa de estoque nas vendas do painel de produtos.
+-- Gesso Fort — baixa de estoque no painel de produtos: orçamentos, pedidos de
+-- venda e recibos separam a quantidade do estoque assim que são gravados.
 --
 -- Rode UMA VEZ no SQL editor do Neon. Seguro de rodar mais de uma vez.
 --

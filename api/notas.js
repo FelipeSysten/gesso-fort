@@ -23,6 +23,9 @@ function toJson(r) {
     // o que este documento baixou do estoque ({id do produto: qtd}) — a tela usa
     // para o aviso de estoque ao editar um pedido ja gravado
     estoqueMov: r.estoque_mov && !r.estoque_mov._ignorar ? r.estoque_mov : {},
+    // false = coluna estoque_mov ainda nao existe no banco (falta rodar
+    // db/migration-estoque.sql): a tela avisa que a baixa esta desligada
+    estoqueAtivo: r.estoque_mov !== undefined,
     data: formatDataBR(r.created_at)
   };
 }
@@ -42,6 +45,8 @@ async function comFormaPgto(run) {
 const texto = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : null);
 
 // ---- baixa de estoque (so no painel de produtos)
+// Orcamento, Pedido de Venda e Recibo separam/baixam o estoque assim que sao
+// gravados; transformar o orcamento em pedido aproveita o que ja foi separado.
 // Cada documento guarda em estoque_mov o que ja baixou de cada produto
 // ({"<id do produto>": qtd}). Depois de qualquer gravacao, calcula o que
 // deveria estar baixado agora e movimenta so a diferenca — assim criar,
@@ -49,7 +54,7 @@ const texto = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : null
 // cancelar mantem o estoque certo, sem nunca descontar duas vezes.
 // {"_ignorar": true} = documento que nao mexe no estoque (importado do sistema
 // anterior, ou ja existente quando a coluna foi criada — db/migration-estoque.sql).
-const TIPOS_QUE_BAIXAM = ['Pedido de Venda', 'Recibo'];
+const TIPOS_QUE_BAIXAM = ['Orçamento', 'Pedido de Venda', 'Recibo'];
 const ESCOPOS_COM_ESTOQUE = ['produtos'];
 
 // item do documento -> produto do catalogo: pelo id (pid, gravado ao adicionar

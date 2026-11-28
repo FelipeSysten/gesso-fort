@@ -112,6 +112,13 @@ input:focus,select:focus,textarea:focus{outline:2px solid #C79A3B;outline-offset
 <sc-if value="{{ isApp }}" hint-placeholder-val="{{ false }}">
 <div id="gf-app-shell" style="min-height:100vh;display:flex;background:#EFEDEA">
 
+  <sc-if value="{{ avisoEstoque }}" hint-placeholder-val="{{ false }}">
+    <div class="gf-noprint" style="position:fixed;left:78px;bottom:16px;z-index:80;max-width:min(420px,calc(100vw - 100px));background:#8A6318;color:#fff;font-size:12.5px;line-height:1.5;padding:12px 14px;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.25);display:flex;gap:10px;align-items:flex-start">
+      <span style="flex:1"><b>Baixa de estoque desligada.</b> O banco de dados ainda não tem a atualização de estoque — rode o arquivo db/migration-estoque.sql no SQL editor do Neon. Até lá, orçamentos e vendas não descontam o estoque.</span>
+      <button onClick="{{ fecharAvisoEstoque }}" style="background:none;border:none;color:#fff;opacity:.8;font-size:15px;line-height:1;cursor:pointer;padding:0">×</button>
+    </div>
+  </sc-if>
+
   <sc-if value="{{ avisoBanco }}" hint-placeholder-val="{{ false }}">
     <div class="gf-noprint" style="position:fixed;right:16px;bottom:16px;z-index:80;max-width:min(360px,calc(100vw - 32px));background:#A34A24;color:#fff;font-size:12px;line-height:1.5;padding:12px 14px;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.25);display:flex;gap:10px;align-items:flex-start">
       <span style="flex:1">Não foi possível carregar os dados do banco — mostrando dados de demonstração. Detalhe: {{ avisoBanco }}</span>
@@ -1070,10 +1077,17 @@ class Component extends DCLogic {
     }
   };
 
+  // a API diz em cada documento se a baixa de estoque está ligada (coluna
+  // estoque_mov criada pela db/migration-estoque.sql); se não estiver, avisa
+  conferirEstoque(notas) {
+    if ((notas || []).some(n => n && n.estoqueAtivo === false) && !this.state.avisoEstoqueFechado) this.setState({ avisoEstoque: true });
+  }
+
   loadNotas = async () => {
     try {
       const notas = await this.api('/api/notas');
       this.setState({ notas, avisoBanco: null });
+      this.conferirEstoque(notas);
     } catch (e) {
       if (e.status !== 401) this.setState({ avisoBanco: 'notas: ' + e.message });
     }
@@ -1749,6 +1763,7 @@ class Component extends DCLogic {
 
     try {
       const nota = await this.api('/api/notas', { method: 'POST', body: JSON.stringify(payload) });
+      this.conferirEstoque([nota]);
       this.loadProdutos(); // a venda baixou o estoque no servidor
       this.setState(st => ({ notas: [nota, ...st.notas], itens: [], novaObs: '', novaDesc: 0, novaCliente: '', clienteTexto: '', novaPgto: 'Dinheiro', novaEntrega: entregaPadrao(), printId: nota.id }));
       return;
@@ -2243,6 +2258,7 @@ class Component extends DCLogic {
       loginManter: s.loginManter, onLoginManter: e => this.setState({ loginManter: e.target.checked }),
       esqueciSenha: () => window.alert('Fale com o administrador do sistema (grupo Administradores) para redefinir sua senha de acesso.'),
       avisoBanco: s.avisoBanco, fecharAviso: () => this.setState({ avisoBanco: null }),
+      avisoEstoque: !!s.avisoEstoque && s.logged, fecharAvisoEstoque: () => this.setState({ avisoEstoque: false, avisoEstoqueFechado: true }),
       doLogin: this.doLogin, doLogout: this.doLogout,
       rail, flyOpen: !!flyMenu, flyLabel: flyMenu ? flyMenu.label : '', flyItems,
       flyStyle: 'position:fixed;z-index:40;left:66px;top:' + Math.min(Math.max(58 + flyIdx * 51, 58), 300) + 'px;min-width:232px;background:#fff;border:1px solid #e2ded6;border-radius:14px;box-shadow:0 16px 48px rgba(0,0,0,.2);padding:10px 0;animation:gfFly .16s cubic-bezier(.4,0,.2,1)',
