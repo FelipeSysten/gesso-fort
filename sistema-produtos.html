@@ -88,6 +88,9 @@ input:focus,select:focus,textarea:focus{outline:2px solid #C79A3B;outline-offset
       <label style="display:block;font-size:11.5px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:#6a6a6a;margin-bottom:7px">Senha</label>
       <input type="password" value="{{ loginPass }}" onChange="{{ onLoginPass }}" placeholder="••••••••" style="width:100%;padding:12px 14px;font-size:15px;border:1px solid #dcd9d4;border-radius:10px;background:#fff;margin-bottom:14px" />
 
+      <sc-if value="{{ sessaoExpirou }}" hint-placeholder-val="{{ false }}">
+        <div style="margin:-6px 0 18px;padding:11px 13px;border-radius:10px;background:#FBF4E6;border:1px solid #E8D3A6;font-size:13px;color:#6b5320;line-height:1.45">Sua sessão expirou. Entre de novo para continuar — o que estava aberto continua preenchido para você salvar.</div>
+      </sc-if>
       <sc-if value="{{ loginErro }}" hint-placeholder-val="{{ false }}">
         <div style="margin:-2px 0 16px;font-size:13px;color:#A34A24;font-weight:600">Usuário ou senha incorretos.</div>
       </sc-if>
@@ -909,7 +912,7 @@ const SEED_DATA = {
 class Component extends DCLogic {
   state = {
     seed: SEED_DATA,
-    logged: false, loginUser: '', loginPass: '', loginManter: true, loginErro: false, loginCarregando: false, avisoBanco: null,
+    logged: false, loginUser: '', loginPass: '', loginManter: true, loginErro: false, loginCarregando: false, avisoBanco: null, sessaoExpirou: false,
     tabs: [{ id: 'home', label: 'Home' }],
     active: 'home', fly: null, homeTab: 'atalhos',
     busca: '', campo: 'Todos', de: '2026-06-01', ate: '2026-09-17',
@@ -1035,6 +1038,13 @@ class Component extends DCLogic {
   // ler e gravar só nos dados deste painel.
   comEscopo(url) { return url + (url.indexOf('?') >= 0 ? '&' : '?') + 'escopo=' + ESCOPO; }
 
+  // Gravação que não chegou ao banco: avisa — nunca finge que salvou (antes a
+  // tela mostrava o registro e ele sumia ao recarregar a página).
+  avisarFalha(e, oque) {
+    if (e && e.status === 401) return; // a tela de login já aparece com o aviso
+    window.alert('Não foi possível salvar ' + oque + ' no banco de dados' + (e && e.message ? ' (' + e.message + ')' : '') + '.\nNada foi gravado — confira a internet e tente de novo.');
+  }
+
   api = async (url, opts) => {
     const r = await fetch(this.comEscopo(url), { headers: { 'Content-Type': 'application/json' }, ...opts });
     if (!r.ok) {
@@ -1042,6 +1052,10 @@ class Component extends DCLogic {
       try { const j = await r.json(); if (j && j.error) msg = j.error; } catch (e) {}
       const err = new Error(msg);
       err.status = r.status;
+      // sessão vencida (login de 7 dias, ou sem "manter conectado") com a tela
+      // aberta: volta para o login na hora, em vez de deixar o trabalho seguir
+      // sem gravar. Os formulários abertos ficam preenchidos para salvar depois.
+      if (r.status === 401 && this.state.logged && url.indexOf('/api/auth/') !== 0) this.setState({ logged: false, sessaoExpirou: true });
       throw err;
     }
     return r.status === 204 ? null : r.json();
@@ -1093,7 +1107,7 @@ class Component extends DCLogic {
     this.setState({ loginErro: false, loginCarregando: true });
     try {
       await this.api('/api/auth/login', { method: 'POST', body: JSON.stringify({ usuario: this.state.loginUser, senha: this.state.loginPass, manter: this.state.loginManter }) });
-      this.setState({ logged: true, loginCarregando: false, loginPass: '' });
+      this.setState({ logged: true, loginCarregando: false, loginPass: '', sessaoExpirou: false });
       // so agora existe cookie de sessao: busca os dados reais (antes do login toda
       // chamada autenticada dava 401 e ficava so no fallback de demonstracao)
       this.loadClientes();
@@ -1211,9 +1225,7 @@ class Component extends DCLogic {
         const saved = await this.api(editId ? '/api/cadastros/' + key + '?id=' + editId : '/api/cadastros/' + key, { method: editId ? 'PUT' : 'POST', body: JSON.stringify(form) });
         this.setState(st => ({ seed: { ...st.seed, [key]: editId ? st.seed[key].map(r => String(r.id) === String(editId) ? saved : r) : [saved, ...st.seed[key]] }, modal: null, form: {}, editId: null, sel: null }));
         return;
-      } catch (e) {}
-      const rec = { ...form, id: editId || 'g' + Date.now() };
-      this.setState(st => ({ seed: { ...st.seed, [key]: editId ? st.seed[key].map(r => String(r.id) === String(editId) ? rec : r) : [rec, ...st.seed[key]] }, modal: null, form: {}, editId: null, sel: null }));
+      } catch (e) { this.avisarFalha(e, 'o registro'); }
       return;
     }
     if (!form.nome) { this.setState({ modal: null }); return; }
@@ -1223,9 +1235,7 @@ class Component extends DCLogic {
         this.setState(s => ({ clientes: editId ? s.clientes.map(c => c.id === editId ? saved : c) : [saved, ...s.clientes], modal: null, form: {}, editId: null,
           clienteTexto: editId && s.novaCliente === editId ? this.clienteLabel(saved) : s.clienteTexto }));
         return;
-      } catch (e) {}
-      const rec = { ...form, id: editId || 'c' + Date.now() };
-      this.setState(s => ({ clientes: editId ? s.clientes.map(x => x.id === editId ? rec : x) : [rec, ...s.clientes], modal: null, form: {}, editId: null }));
+      } catch (e) { this.avisarFalha(e, 'o cliente'); }
       return;
     }
     if (modal !== 'material') { this.setState({ modal: null }); return; }
@@ -1235,18 +1245,16 @@ class Component extends DCLogic {
       const saved = await this.api(editId ? apiPath + '?id=' + editId : apiPath, { method: editId ? 'PUT' : 'POST', body: JSON.stringify(form) });
       this.setState(s => ({ [key]: editId ? s[key].map(x => x.id === editId ? saved : x) : [saved, ...s[key]], modal: null, form: {}, editId: null }));
       return;
-    } catch (e) {}
-    const rec = { ...form, id: editId || key[0] + Date.now(), preco: Number(form.preco) || 0 };
-    this.setState(s => ({ [key]: editId ? s[key].map(x => x.id === editId ? rec : x) : [rec, ...s[key]], modal: null, form: {}, editId: null }));
+    } catch (e) { this.avisarFalha(e, 'o item do catálogo'); }
   };
 
   excluirCatalogo = async (key, rec) => {
-    try { await this.api('/api/produtos?id=' + rec.id, { method: 'DELETE' }); } catch (e) {}
+    try { await this.api('/api/produtos?id=' + rec.id, { method: 'DELETE' }); } catch (e) { this.avisarFalha(e, 'a exclusão'); return; }
     this.setState(st => ({ [key]: st[key].filter(x => x.id !== rec.id), sel: null }));
   };
 
   excluirCliente = async (rec) => {
-    try { await this.api('/api/clientes?id=' + rec.id, { method: 'DELETE' }); } catch (e) {}
+    try { await this.api('/api/clientes?id=' + rec.id, { method: 'DELETE' }); } catch (e) { this.avisarFalha(e, 'a exclusão do cliente'); return; }
     this.setState(st => ({ clientes: st.clientes.filter(x => x.id !== rec.id), sel: null }));
   };
 
@@ -1576,34 +1584,31 @@ class Component extends DCLogic {
   importarDocumentos = async (tipo, grupos) => {
     const rnd = () => Date.now() + Math.random().toString(16).slice(2);
     const clientes = this.state.clientes.slice(), novosCli = [], notas = [];
-    let seq = this.state.seq, falhas = 0;
+    let seq = this.state.seq, falhas = 0, ultimoErro = null;
     const completados = {};
     for (const g of grupos) {
       if (g._atualizar) {
         // documento que entrou só com o valor total: recebe os itens do arquivo
         try { completados[g._atualizar] = await this.api('/api/notas?id=' + g._atualizar, { method: 'PATCH', body: JSON.stringify({ itens: g.itens }) }); }
-        catch (e) { falhas++; completados[g._atualizar] = { ...(this.state.notas.find(n => n.id === g._atualizar) || {}), itens: g.itens }; }
+        catch (e) { falhas++; ultimoErro = e; }
         continue;
       }
       let cli = this.acharCliente(clientes, g.cliente, g.doc);
       if (!cli && g.cliente) {
         const novo = { nome: g.cliente, fantasia: '—', contato: '', doc: g.doc || '—', tel: '', cel: '', municipio: '', uf: 'BA', ativo: 'Sim', dtCompra: '—', nasc: '—', rua: '', num: '', bairro: '', cep: '', end: '' };
         try { cli = await this.api('/api/clientes', { method: 'POST', body: JSON.stringify(novo) }); }
-        catch (e) { cli = { ...novo, id: 'c' + rnd() }; }
+        catch (e) { falhas++; ultimoErro = e; continue; }
         clientes.unshift(cli);
         novosCli.unshift(cli);
       }
       const payload = { tipo, clienteId: cli ? cli.id : '', obs: g.obs, desc: g.desc || 0, itens: g.itens, numero: g.numero, emissao: this.dataBRparaISO(g.emissao), validade: g.validade, sit: g.sit, formaPgto: g.pgto, semEstoque: true };
       try { notas.unshift(await this.api('/api/notas', { method: 'POST', body: JSON.stringify(payload) })); }
-      catch (e) {
-        falhas++;
-        notas.unshift({ id: 'n' + rnd(), numero: g.numero || String(seq++).padStart(6, '0'), tipo, cliente: payload.clienteId, obs: g.obs, desc: payload.desc, sit: g.sit, validade: g.validade, formaPgto: g.pgto,
-          data: g.emissao || (new Date().toLocaleDateString('pt-BR') + ' ' + new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })), itens: g.itens });
-      }
+      catch (e) { falhas++; ultimoErro = e; }
     }
     this.setState(st => ({ clientes: [...novosCli, ...st.clientes], notas: [...notas, ...st.notas.map(n => completados[n.id] || n)], seq }));
-    // tudo gravado no banco: recarrega para a lista ficar na ordem de emissão
-    if (!falhas) await this.loadNotas();
+    // recarrega do banco: a lista fica na ordem de emissão e só com o que foi gravado
+    await this.loadNotas();
+    if (falhas) this.avisarFalha(ultimoErro, falhas + ' de ' + grupos.length + ' documento(s)');
   };
 
   confirmImport = async () => {
@@ -1614,19 +1619,21 @@ class Component extends DCLogic {
     this.setState({ importBusy: true });
     if (info.kind === 'doc') { await this.importarDocumentos(info.tipo, importRows); this.closeImport(); return; }
     const criados = [], atualizados = {};
+    let falhas = 0, ultimoErro = null;
     for (const r of importRows) {
       if (r._atualizar) {
         const { _atualizar, _campos, ...rec } = r;
         try { atualizados[_atualizar] = await this.api(info.api + '?id=' + _atualizar, { method: 'PUT', body: JSON.stringify(rec) }); }
-        catch (e) { atualizados[_atualizar] = rec; }
+        catch (e) { falhas++; ultimoErro = e; }
         continue;
       }
       try { criados.unshift(await this.api(info.api, { method: 'POST', body: JSON.stringify(r) })); }
-      catch (e) { criados.unshift({ ...r, id: info.kind[0] + Date.now() + Math.random().toString(16).slice(2) }); }
+      catch (e) { falhas++; ultimoErro = e; }
     }
     if (info.kind === 'gd') this.setState(st => ({ seed: { ...st.seed, [info.gd.seed]: [...criados, ...(st.seed[info.gd.seed] || [])] } }));
     else this.setState(st => ({ [info.state]: [...criados, ...st[info.state].map(x => atualizados[x.id] || x)] }));
     this.closeImport();
+    if (falhas) this.avisarFalha(ultimoErro, falhas + ' de ' + importRows.length + ' registro(s) do arquivo');
   };
 
   gdSel(page) {
@@ -1641,12 +1648,12 @@ class Component extends DCLogic {
   }
   gdPatch = async (page, id, patch) => {
     const key = this.gdefs[page].seed;
-    try { await this.api('/api/cadastros/' + key + '?id=' + id, { method: 'PUT', body: JSON.stringify(patch) }); } catch (e) {}
+    try { await this.api('/api/cadastros/' + key + '?id=' + id, { method: 'PUT', body: JSON.stringify(patch) }); } catch (e) { this.avisarFalha(e, 'a alteração'); return; }
     this.setState(st => ({ seed: { ...st.seed, [key]: st.seed[key].map(r => String(r.id) === String(id) ? { ...r, ...patch } : r) } }));
   };
   gdExcluir = async (page, id) => {
     const key = this.gdefs[page].seed;
-    try { await this.api('/api/cadastros/' + key + '?id=' + id, { method: 'DELETE' }); } catch (e) {}
+    try { await this.api('/api/cadastros/' + key + '?id=' + id, { method: 'DELETE' }); } catch (e) { this.avisarFalha(e, 'a exclusão'); return; }
     this.setState(st => ({ seed: { ...st.seed, [key]: st.seed[key].filter(r => String(r.id) !== String(id)) }, sel: null }));
   };
   gdSangria = async (page) => {
@@ -1661,8 +1668,7 @@ class Component extends DCLogic {
       const saved = await this.api('/api/cadastros/' + key, { method: 'POST', body: JSON.stringify(rec) });
       this.setState(st => ({ seed: { ...st.seed, [key]: [saved, ...st.seed[key]] } }));
       return;
-    } catch (e) {}
-    this.setState(st => ({ seed: { ...st.seed, [key]: [{ ...rec, id: 'g' + Date.now() }, ...st.seed[key]] } }));
+    } catch (e) { this.avisarFalha(e, 'a sangria'); }
   };
 
   exportCsv = (filename, cols, rows) => {
@@ -1685,8 +1691,7 @@ class Component extends DCLogic {
       this.setState(st => ({ notas: st.notas.map(n => n.id === id ? nota : n) }));
       this.loadProdutos(); // cancelar/transformar em pedido movimenta o estoque
       return;
-    } catch (e) {}
-    this.setState(st => ({ notas: st.notas.map(n => n.id === id ? { ...n, ...patch } : n) }));
+    } catch (e) { this.avisarFalha(e, 'a alteração do documento'); }
   };
 
   editarNota = (nota) => {
@@ -1738,11 +1743,7 @@ class Component extends DCLogic {
         this.loadProdutos(); // a edição pode ter baixado ou devolvido estoque
         this.setState(st => ({ notas: st.notas.map(n => n.id === editId ? nota : n), itens: [], novaObs: '', novaDesc: 0, novaCliente: '', clienteTexto: '', novaPgto: 'Dinheiro', novaEntrega: entregaPadrao(), editingNotaId: null, printId: nota.id }));
         return;
-      } catch (e) {}
-      this.setState(st => ({
-        notas: st.notas.map(n => n.id === editId ? { ...n, tipo: payload.tipo, cliente: payload.clienteId, obs: payload.obs, desc: payload.desc, itens, validade: payload.validade, formaPgto: payload.formaPgto } : n),
-        itens: [], novaObs: '', novaDesc: 0, novaCliente: '', clienteTexto: '', novaPgto: 'Dinheiro', novaEntrega: entregaPadrao(), editingNotaId: null
-      }));
+      } catch (e) { this.avisarFalha(e, 'as alterações do documento'); }
       return;
     }
 
@@ -1751,9 +1752,7 @@ class Component extends DCLogic {
       this.loadProdutos(); // a venda baixou o estoque no servidor
       this.setState(st => ({ notas: [nota, ...st.notas], itens: [], novaObs: '', novaDesc: 0, novaCliente: '', clienteTexto: '', novaPgto: 'Dinheiro', novaEntrega: entregaPadrao(), printId: nota.id }));
       return;
-    } catch (e) {}
-    const nota = { id: 'n' + Date.now(), numero: String(s.seq).padStart(6, '0'), tipo: s.novaTipo, cliente: s.novaCliente, obs: s.novaObs, desc: Number(s.novaDesc) || 0, sit: 'Pendente', validade: payload.validade, formaPgto: payload.formaPgto, data: new Date().toLocaleDateString('pt-BR') + ' ' + new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }), itens };
-    this.setState(st => ({ notas: [nota, ...st.notas], seq: st.seq + 1, itens: [], novaObs: '', novaDesc: 0, novaCliente: '', clienteTexto: '', novaPgto: 'Dinheiro', novaEntrega: entregaPadrao(), printId: nota.id }));
+    } catch (e) { this.avisarFalha(e, 'o documento'); }
   };
 
   novaDe(tipo) { return () => { this.setState({ novaTipo: tipo, itens: [], novaCliente: '', clienteTexto: '', novaObs: '', novaDesc: 0, editingNotaId: null, novaPgto: 'Dinheiro', novaEntrega: entregaPadrao() }); this.open('nova'); }; }
@@ -2161,7 +2160,7 @@ class Component extends DCLogic {
     const impUnidade = impInfo ? impInfo.unidade : 'registro(s)';
     const impCompletar = s.importRows.filter(r => r._atualizar).length;
     const importVars = {
-      importModalOpen: !!s.importOpen,
+      importModalOpen: !!s.importOpen && s.logged,
       importTitle: impInfo ? impInfo.titulo : '',
       importHelp: impInfo ? impInfo.ajuda : '',
       hasImportErr: !!s.importErr, importErr: s.importErr,
@@ -2240,7 +2239,7 @@ class Component extends DCLogic {
     return {
       isLogin: !s.logged, isApp: s.logged,
       loginUser: s.loginUser, loginPass: s.loginPass, onLoginUser: this.set('loginUser'), onLoginPass: this.set('loginPass'),
-      loginErro: s.loginErro, loginCarregando: s.loginCarregando, loginBtnLabel: s.loginCarregando ? 'Entrando…' : 'Entrar',
+      loginErro: s.loginErro, sessaoExpirou: s.sessaoExpirou, loginCarregando: s.loginCarregando, loginBtnLabel: s.loginCarregando ? 'Entrando…' : 'Entrar',
       loginManter: s.loginManter, onLoginManter: e => this.setState({ loginManter: e.target.checked }),
       esqueciSenha: () => window.alert('Fale com o administrador do sistema (grupo Administradores) para redefinir sua senha de acesso.'),
       avisoBanco: s.avisoBanco, fecharAviso: () => this.setState({ avisoBanco: null }),
@@ -2291,7 +2290,7 @@ class Component extends DCLogic {
       colsSel: s.colsSel, onColsSel: this.set('colsSel'), colsOpts,
       hasFiltros: filtros.length > 0, filtros,
       showActionBar: actions.length > 0, actions,
-      optionsOpen: s.optionsOpen, closeOptions: () => this.setState({ optionsOpen: false }),
+      optionsOpen: s.optionsOpen && s.logged, closeOptions: () => this.setState({ optionsOpen: false }),
       transformOpts: [
         { label: 'Em Pedido de Venda', go: () => { this.setState({ optionsOpen: false }); if (selNota) this.patchNota(selNota.id, { tipo: 'Pedido de Venda', sit: 'Importado' }); this.open('pedvenda'); } },
         { label: 'Em Pré-Venda', go: () => { this.setState({ optionsOpen: false }); this.open('prevenda'); } },
@@ -2318,10 +2317,10 @@ class Component extends DCLogic {
       salvarNota: this.salvarNota,
       isStub: !isList && !gd && !rg && !fd && page !== 'home' && page !== 'nova' && page !== 'contrato' && page !== 'atualizacoes',
       stubTitle: this.labelOf(page), stubIcon: '◫',
-      modalOpen: !!mt, modalTitle: mTitle[0], modalSub: mTitle[1], modalFields,
+      modalOpen: !!mt && s.logged, modalTitle: mTitle[0], modalSub: mTitle[1], modalFields,
       closeModal: () => this.setState({ modal: null, form: {}, editId: null }), saveModal: this.save,
       ...importVars,
-      isPrint: !!pn, closePrint: () => this.setState({ printId: null }), doPrint: () => window.print(),
+      isPrint: !!pn && s.logged, closePrint: () => this.setState({ printId: null }), doPrint: () => window.print(),
       ...pv
     };
   }
